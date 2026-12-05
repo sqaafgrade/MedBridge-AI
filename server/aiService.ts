@@ -8,8 +8,11 @@ import { getCachedValue, hashPayload, setCachedValue } from './cache';
 import { generateHeuristicDecisionBrief, type ServerAiResponse } from './heuristicEngine';
 import type { ValidatedSupplyRequest } from './validators';
 
-const apiKey = process.env.GEMINI_API_KEY?.trim() ?? '';
-const genAi = apiKey && apiKey !== 'your_gemini_api_key_here' ? new GoogleGenerativeAI(apiKey) : null;
+function getAiClient(): GoogleGenerativeAI | null {
+  const apiKey = process.env.GEMINI_API_KEY?.trim() ?? '';
+  if (!apiKey || apiKey === 'your_gemini_api_key_here') return null;
+  return new GoogleGenerativeAI(apiKey);
+}
 
 function buildPrompt(req: ValidatedSupplyRequest): string {
   return [
@@ -45,10 +48,11 @@ export async function getSupplyDecisionBrief(
   }
 
   let response: ServerAiResponse | null = null;
+  const genAi = getAiClient();
   if (genAi) {
     try {
-      const model = genAi.getGenerativeModel({ model: 'gemini-2.0-flash' });
-      const result = await model.generateContent(buildPrompt(req));
+      const model = genAi.getGenerativeModel({ model: 'gemini-3.8-flash' });
+      const result = await model.generateContent(buildPrompt(req), { timeout: 8000 });
       const parsed = parseAiJson(result.response.text());
       if (parsed) response = { ...parsed, generatedBy: 'gemini' };
     } catch (err) {

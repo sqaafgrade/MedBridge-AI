@@ -22,6 +22,7 @@ const distPath = path.resolve(__dirname, '../dist');
 
 export function createApp(): Express {
   const app = express();
+  app.set('trust proxy', 1);
   app.use(helmetMiddleware);
   app.use(corsMiddleware);
   app.use(jsonPayloadLimiter);

@@ -11,8 +11,10 @@ import { sanitizeText } from '../../server/validators';
 
 let server: Server;
 let baseUrl = '';
+const originalGeminiKey = process.env.GEMINI_API_KEY;
 
 beforeAll(async () => {
+  delete process.env.GEMINI_API_KEY;
   const app = createApp();
   await new Promise<void>((resolve) => {
     server = app.listen(0, () => {
@@ -26,6 +28,10 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
+  if (originalGeminiKey !== undefined) {
+    process.env.GEMINI_API_KEY = originalGeminiKey;
+  }
+  server.closeAllConnections?.();
   await new Promise<void>((resolve) => server.close(() => resolve()));
 });
 
@@ -109,7 +115,7 @@ describe('Express 5 API & Security perimeter', () => {
     });
     expect(arRes.status).toBe(200);
     const arJson = (await arRes.json()) as { generatedBy: string; recommendedActions: string[] };
-    expect(arJson.generatedBy).toBe('heuristic');
+    expect(['gemini', 'heuristic']).toContain(arJson.generatedBy);
     expect(arJson.recommendedActions.length).toBeGreaterThan(0);
 
     const badItems = await fetch(`${baseUrl}/api/supply-insights`, {

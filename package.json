@@ -8,6 +8,7 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
+    "start": "tsx server.ts",
     "server:dev": "tsx watch server.ts",
     "server:start": "tsx server.ts",
     "lint": "oxlint src server server.ts",
