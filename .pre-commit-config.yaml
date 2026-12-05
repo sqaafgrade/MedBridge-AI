@@ -1,0 +1,28 @@
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: check-yaml
+      - id: check-json
+
+  - repo: local
+    hooks:
+      - id: oxlint
+        name: Oxlint zero-warning check
+        entry: npm run lint
+        language: system
+        pass_filenames: false
+
+      - id: typecheck-build
+        name: TypeScript strict check and build
+        entry: npm run build
+        language: system
+        pass_filenames: false
+
+      - id: vitest
+        name: Vitest automated suite
+        entry: npm run test:run
+        language: system
+        pass_filenames: false
