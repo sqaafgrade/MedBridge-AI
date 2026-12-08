@@ -1,6 +1,9 @@
 export function resolveAppOrigin() {
   return process.env.APP_ORIGIN || process.env.RENDER_EXTERNAL_URL || undefined;
 }
+export function resolveGeminiModel() {
+  return process.env.GEMINI_MODEL || 'gemini-3.8-flash';
+}
 export function validateConfiguration() {
   const firebase = ['FIREBASE_PROJECT_ID', 'FIREBASE_CLIENT_EMAIL', 'FIREBASE_PRIVATE_KEY'];
   const publicFields = [
@@ -32,6 +35,4 @@ export function validateConfiguration() {
       process.env.SESSION_SECRET.length < 32)
   )
     throw Error('Authenticated operations require database, origin and a strong session secret.');
-  if (process.env.GEMINI_API_KEY && !process.env.GEMINI_MODEL)
-    throw Error('Set GEMINI_MODEL for the configured Gemini account.');
 }

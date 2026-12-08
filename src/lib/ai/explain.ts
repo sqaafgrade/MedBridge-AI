@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { ALGORITHM_VERSION, DEFAULTS, Network } from '../domain';
 import { Forecast } from '../compute/stockout';
 import { hash } from '../db/repository';
+import { resolveGeminiModel } from '../config';
 export const explanationSchema = z
   .object({
     summary: z.string().min(10).max(1200),
@@ -56,7 +57,7 @@ export async function explain(
     key = fallback.evidenceHash,
     cached = cache.get(key);
   if (cached && cached.expires > Date.now() && !generate) return cached.value;
-  if ((!process.env.GEMINI_API_KEY || !process.env.GEMINI_MODEL) && !generate) return fallback;
+  if (!process.env.GEMINI_API_KEY && !generate) return fallback;
   const evidence = {
     algorithmVersion: ALGORITHM_VERSION,
     riskId: r.id,
@@ -90,7 +91,7 @@ export async function explain(
         httpOptions: { timeout: 6000 },
       });
       const response = await ai.models.generateContent({
-        model: process.env.GEMINI_MODEL!,
+        model: resolveGeminiModel(),
         contents: JSON.stringify(e),
         config: {
           systemInstruction:
