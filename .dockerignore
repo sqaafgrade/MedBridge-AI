@@ -1,0 +1,13 @@
+node_modules
+.next
+.next-dev
+.git
+.env*
+!.env.example
+.local
+test-results
+playwright-report
+artifacts
+MedBridge-AI-Specifications
+*.tsbuildinfo
+*-firebase-adminsdk-*.json

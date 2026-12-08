@@ -1,22 +1,14 @@
-# Accessibility Compliance Manifest (WCAG 2.2 AA) — MedBridge AI
+# Accessibility Statement — MedBridge AI
 
-## 1. Semantic HTML5 Landmark Tree
-* `<header aria-label="MedBridge AI application header">` with `<nav aria-label="Main navigation tabs">` and `role="tablist"` / `role="tab"` (`aria-selected`, `aria-controls`).
-* Single primary `<main id="main-viewport">` hosting the active `role="tabpanel"`.
-* Domain `<section>` landmarks and `<footer aria-label="Application footer">`.
-* Skip-to-content link in `index.html` (`#main-viewport`).
+MedBridge AI is built with semantic HTML, keyboard navigation, high-contrast focus indicators, live-region announcements, and reduced-motion support across both the public landing site and the interactive supply workspace.
 
-## 2. Twin Representation Rule for Visualizations
-Every SVG visualization pairs an `aria-hidden="true"` / `role="presentation"` graphic with an adjacent `.sr-only` structured readout:
-* `RunwayChart.tsx` -> `<ul className="sr-only" aria-label="Stockout runway forecast description">`
-* `ExpiryHeatmap.tsx` -> `<ul className="sr-only" aria-label="Batch expiry risk heatmap description">`
-* `NetworkGraphSvg.tsx` -> `<ul className="sr-only" aria-label="Facility redistribution network description">`
-* `Sparkline.tsx` -> `<span className="sr-only">` consumption min/max/latest readout
+## Implemented Accessibility Practices
 
-## 3. Keyboard, Forms, Live Regions & RTL
-* High-contrast `:focus-visible` green outline (`#10b981`) in `src/index.css`.
-* Form inputs grouped in `<fieldset><legend>` with explicit `<label htmlFor="...">` associations (`InventoryEditor.tsx`, `DecisionIntelligence.tsx`).
-* `AlertBanner.tsx` uses `role="alert"` + `aria-live="assertive"`.
-* `DecisionIntelligence.tsx` uses `aria-live="polite"` + `aria-busy={isLoading}`.
-* Status never relies on color alone (`StatusBadge.tsx` combines icon + text + semantic color).
-* Automatic RTL (`dir="rtl"`) and `.font-arabic` switching when Arabic (`ar`) is selected.
+- **Skip Navigation & Landmarks:** Both the landing page (`src/components/landing.tsx`) and workspace (`src/components/workspace.tsx`) provide `.skip-link` anchors jumping directly to `<main id="main">` and `<main id="workspace-main">`, alongside `<header>`, `<nav>`, `<main>`, `<section>`, and `<footer>` landmarks.
+- **Keyboard & Focus Visibility:** Global `:focus-visible` styling (`3px solid #7954b0` with `4px` offset in `src/app/globals.css`) and interactive tablist arrow-key/Home/End navigation in the landing workflow (`role="tablist"`, `role="tab"`, `role="tabpanel"`).
+- **Touch Targets & Responsive Tables:** Buttons, icon buttons, navigation links, and Leaflet map controls enforce a `44px` minimum hit target (`min-height: 44px` / `44px × 44px`). Data tables render explicit `role="table"`, `scope="col"`, and responsive `data-label` attributes for narrow viewports.
+- **Status Announcements & Loading States:**
+  - Page route transitions render `PageLoader` (`src/components/page-loader.tsx`) with `role="status"`, `aria-live="polite"`, and descriptive `aria-label` text while hiding decorative bouncing-ball elements (`aria-hidden="true"`).
+  - Form errors and toast banners use `role="alert"` or `role="status"`, and AI explanation panels use `aria-live="polite"`.
+- **Visualizations & Non-Color Indicators:** Charts (`src/components/charts.tsx`) and the network diagram (`src/components/network.tsx`) expose `role="img"` and descriptive labels; risk and priority badges pair semantic color with text labels and icons.
+- **Reduced Motion:** Landing animations wrap in `<MotionConfig reducedMotion="user">` (`motion/react`), and `src/app/globals.css` includes `@media (prefers-reduced-motion: reduce)` to neutralize CSS animations and transitions.

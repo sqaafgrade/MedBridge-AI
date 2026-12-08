@@ -1,0 +1,14 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1796488417748,
+      "tag": "0000_steep_carmella_unuscione",
+      "breakpoints": true
+    },
+    { "idx": 1, "version": "7", "when": 1796490000000, "tag": "0001_append_only_audit", "breakpoints": true }
+  ]
+}

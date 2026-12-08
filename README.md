@@ -1,188 +1,83 @@
-# 🏥 MedBridge AI
+# MedBridge AI
 
-## Proactive AI-Powered Medicine Supply Intelligence & Smart Redistribution Platform
+**Predict Shortages. Prevent Waste. Protect Lives.**
 
-MedBridge AI prevents essential medicine stockouts and avoidable expiry wastage across regional healthcare networks before shortages occur. By combining predictive consumption modeling, batch-level FEFO expiry intelligence, constraint-aware inter-facility redistribution, lead-time procurement planning, and server-side AI decision briefings, the platform transforms fragmented pharmacy records into coordinated supply-chain action.
+An implemented healthcare supply intelligence application with a light public landing page, dark/light workspace, five deterministic/evidence-driven engines, tenant-scoped PostgreSQL persistence, Google-only Firebase session integration, validated Gemini explanations, and an isolated interactive rehearsal.
 
----
+All operational records and supply actions are simulated. This is supply-chain decision support, not diagnosis, prescribing, dispensing, real procurement or medicine shipment. No patient records are collected.
 
-## 1. Chosen Vertical
+## Run locally
 
-### Selected Problem Domain
-**Healthcare Supply-Chain Intelligence & Inter-Facility Pharmacy Operations.**
+Use Node **24.12 or newer within the 24 LTS line**. Development here was verified with **24.23.0**. Install with:
 
-### Problem Being Addressed
-Hospitals and clinics routinely face critical stockouts of life-saving medicines even while nearby facilities hold surplus stock that risks expiring unused. Fragmented inventory systems, reactive ordering after stock hits zero, lack of batch-expiry forecasting, and uncoordinated logistics drive both patient care disruption and financial wastage.
-
-### Target Users & Stakeholders
-* **Hospital Pharmacists & Inventory Leads:** Monitor daily burn rates, stockout runways, and batch FEFO priorities.
-* **Regional Supply Coordinators:** Identify surplus-to-shortage transfer matches honoring cold-chain and transit limits.
-* **Authorized Approvers:** Review, authorize, and dispatch inter-facility transfer proposals with full audit rationale.
-* **Procurement Officers:** Receive lead-time-adjusted purchase quantities net of scheduled inbound transfers.
-
-### Why the Solution Is Relevant
-Conventional pharmacy ERPs track single-facility balances in isolation. MedBridge AI unifies cross-facility telemetry into a single predictive control plane — immediately flagging scenarios like Facility A running out of Medicine X in 4 days while Facility B holds 100 units with 24 units projected to expire before local consumption.
-
----
-
-## 2. Approach and Logic
-
-### Overall Implementation Approach
-MedBridge AI uses a decoupled client-server architecture: a React 19 + TypeScript + Tailwind CSS v4 frontend (`src/`) paired with a hardened Express 5 backend gateway (`server.ts`, `server/`). All algorithmic forecasting runs in pure, side-effect-free TypeScript modules (`src/lib/compute/`), while LLM inference executes exclusively server-side with SHA-256 LRU caching and a deterministic heuristic fallback.
-
-### Architecture Decisions & Trade-offs
-* **Server-Side AI Gateway (`server/aiService.ts`):** Keeps `GEMINI_API_KEY` out of client bundles, enforces Helmet CSP, CORS allowlists, 15 KB payload caps, and 30 req/min rate limits.
-* **Pure Compute Layer (`src/lib/compute/`):** Separates stockout, expiry, redistribution, and procurement math from React/DOM, achieving 100% statement and function coverage.
-* **In-Memory SHA-256 LRU Caching (`server/cache.ts`):** Caches up to 100 unique telemetry briefs, serving repeat queries in `<10ms`.
-* **Native SVG Visualization Engine:** Renders all charts (`RunwayChart`, `ExpiryHeatmap`, `NetworkGraphSvg`, `Sparkline`) as lightweight SVGs paired with `.sr-only` screen-reader lists, avoiding heavy charting libraries.
-
-### Core Algorithms & Workflows
-* **Predictive Stockout (`stockoutEngine.ts`):** Computes exponentially weighted daily consumption ($\alpha = 0.35$) and divides current stock by effective rate (`daysUntilStockout`), classifying risk (`Critical`, `Warning`, `Watch`, `Healthy`) relative to supplier lead time.
-* **Expiry Wastage & FEFO (`expiryEngine.ts`):** Sorts batches by earliest expiry (FEFO), simulates cumulative consumption lag, and quantifies `atRiskWastageUnits` and financial loss.
-* **Constraint-Aware Redistribution (`redistributionEngine.ts`):** Reserves donor safety stock (`leadTime + 7` days), verifies cold-chain compatibility, courier capacity, and remaining shelf life vs. transit hours, and ranks `TransferProposal` candidates by feasibility score (`0–100`).
-* **Procurement Planner (`procurementEngine.ts`):** Computes net post-transfer stock, Reorder Point (`ROP`), and 21-day target EOQ order quantities.
-
-### Technology Choices
-* **Frontend:** React 19, TypeScript (strict), Vite 6, Tailwind CSS v4
-* **Backend:** Node.js, Express 5, `tsx`, Helmet, CORS, `express-rate-limit`
-* **Artificial Intelligence:** Google Gemini API (`@google/generative-ai`) + deterministic heuristic fallback
-* **Testing & Linting:** Vitest, JSDOM, `@testing-library/react`, V8 coverage, Oxlint
-
----
-
-## 3. How the Solution Works
-
-### Main Application Features
-* **Stockout Radar (`OverviewDashboard.tsx`):** KPI strip, interactive stock/demand simulation editor, native SVG runway chart, and cross-facility inventory matrix with sparklines.
-* **Expiry Intelligence (`ExpiryIntelligence.tsx`):** Batch-level FEFO heatmap and financial wastage ledger.
-* **Smart Redistribution (`RedistributionHub.tsx`):** Regional topology SVG map and authorized personnel transfer approval/dispatch workflow.
-* **Procurement Plan (`ProcurementPlanner.tsx`):** Post-transfer ROP and EOQ purchase recommendations respecting supplier lead times.
-* **AI Decision Brief (`DecisionIntelligence.tsx`):** Multilingual (`en`, `es`, `ar` RTL, `hi`) root-cause and action briefing powered by Express 5 AI gateway.
-
-### End-to-End Data Flow
-
-```text
-[Facility Inventory & Consumption Telemetry]
-                    │
-                    ▼
-[Pure Compute Engine (src/lib/compute/)]
-   ├── Stockout EMA Forecast (4d alert on FAC-A MED-X)
-   ├── Batch FEFO Expiry Risk (24u expiring on FAC-B B-X01)
-   ├── Redistribution Matcher (Cold-chain + Transit + Capacity)
-   └── Lead-Time Procurement Planner (Net of Transfers)
-                    │
-                    ▼
-[Express 5 Security Gateway + SHA-256 LRU Cache]
-                    │
-                    ▼
-[Memoized WCAG 2.2 AA Dashboard & Native SVGs]
-```
-
-### Setup and Installation
-
-```bash
+```sh
 npm install
-cp .env.example .env
-# Optional: set GEMINI_API_KEY in .env (deterministic fallback works with zero key)
 ```
 
-### Running the Application
+This workspace also contains an ignored portable runtime. To use it from PowerShell in this folder:
 
-```bash
-# Terminal 1: Start Express 5 AI gateway (port 3001)
-npm run server:dev
+```powershell
+$env:Path = "$PWD\.local\node-v24.23.0-win-x64;$env:Path"
+```
 
-# Terminal 2: Start Vite frontend dev server (port 5173)
+Copy `.env.example` to `.env.local` and configure the services you intend to use. A gitignored local configuration was created for the new isolated Neon project in this workspace; do not publish it. Firebase and Gemini credentials are not supplied.
+
+```sh
+npm run db:migrate
+npm run db:seed
 npm run dev
 ```
 
-### Running Verification Checks
+Seed requires `ALLOW_SIMULATED_SEED=true` and an isolated tenant ID. It never overwrites an existing tenant. The fixed synthetic clock is **2026-12-05 UTC**.
 
-```bash
+Open `http://localhost:3000`:
+
+| Route | Experience |
+|---|---|
+| `/` | Public landing, calculated preview and interactive workflow |
+| `/demo` | Read-only synthetic network; reads the public demo tenant when available |
+| `/lab` | Disposable browser rehearsal with clearly simulated actors and no operational access |
+| `/login` | Google-only Firebase sign-in |
+| `/workspace` | Protected workspace; requires explicit database membership |
+
+Without a database, the public demo uses the reproducible bundled fixture and labels its source in Settings. If the public demo database is temporarily unavailable, only this public simulation can use that fixture/cached fallback. Protected workspaces fail safely and never fall back to shared data. Browser rehearsal resets on reload and has an explicit confirmed reset control. Computation runs in a Web Worker so longer scenarios do not block controls.
+
+## Commands
+
+```sh
+npm run dev
 npm run lint
+npm run typecheck
+npm run test
+npx playwright install chromium
+npm run test:e2e
+npm run evaluate
 npm run build
-npm run test:run
-npm run test:coverage
+npm run start
 ```
 
----
+`npm run test` runs unit, security and Firebase adapter tests. It also runs real PostgreSQL integration tests when `TEST_DATABASE_URL` is set in `.env.test.local` or the environment. Those tests create uniquely named `sim-verification-*` tenants **only on an isolated test branch**. The Firebase adapter is mocked inside tests; no test authentication bypass is shipped in application routes. External OAuth requires a manual smoke test with a real configured project.
 
-## 4. Assumptions Made
+Webpack is explicitly selected for development and production builds after Turbopack showed long filesystem-settling stalls on this Windows workspace. The framework remains Next.js App Router. Exact dependencies and security overrides are locked in `package-lock.json`.
 
-### Explicit Assumptions
-* Facilities report inventory balances, 7-day historical daily consumption, and batch expiry days in structured JSON records.
-* Inter-facility courier routes operate within regional transit bounds defined in `src/lib/constants/transportMatrix.ts`.
-* Transfer proposals require explicit human authorization (`Authorize Transfer` -> `Confirm Dispatch`) before updating facility balances.
+## Implementation
 
-### Constraints & Known Limitations
-* No physical pharmacy ERP or GPS telemetry hardware is connected; simulated supply-chain data is used as specified by the challenge.
-* When `GEMINI_API_KEY` is omitted or upstream quotas are reached, the server seamlessly serves deterministic localized briefings via `heuristicEngine.ts`.
+The seed generator creates six fictional facilities, 24 canonical SKUs, 8,640 daily history records, multiple batches, two fictional suppliers, route constraints, purchase receipts, notifications and an initial audit event. Proposal, approval and transit records are created by the connected workflow rather than pre-approved in the seed. Real Firebase users and grants are deliberately provisioned separately.
 
-### Simulated Datasets Included
-* **Benchmark Scenario (`benchmarkScenario.ts`):** Exact problem-statement dataset (`Facility A`, `Facility B`, `Facility C` with `Medicine X: 5 / 100 / 20`, `Medicine Y: 80 / 10 / 15`, `Medicine Z: 20 / 15 / 120`).
-* **Extended Regional Network (`networkScenario.ts`):** 4-hospital dataset (`Metro General`, `Northside Trauma`, `Eastview Community`, `Harbor Rural` without cold chain) with real clinical drug profiles.
+Forecasts select a documented baseline using historical rolling validation, then run daily FEFO simulation. Redistribution is an explainable greedy heuristic with donor reserves, destination consumption, expiry, cold chain, routes and commitments checked. Procurement covers residual demand and safety stock, with pack/MOQ, availability, storage and budget constraints. Gemini only explains server-computed evidence; absent/invalid/slow AI responses use a labeled deterministic fallback.
 
-### Features Deferred to Future Releases
-* Live HL7/FHIR ERP webhook ingestion and automated courier dispatch API integration.
+See [ARCHITECTURE.md](ARCHITECTURE.md), [API_DOCUMENTATION.md](API_DOCUMENTATION.md), [SECURITY.md](SECURITY.md), [SECURITY_REPORT.md](SECURITY_REPORT.md), [ACCESSIBILITY.md](ACCESSIBILITY.md), [TEST_REPORT.md](TEST_REPORT.md), [DEPLOYMENT_GUIDE.md](DEPLOYMENT_GUIDE.md), [DEMO_GUIDE.md](DEMO_GUIDE.md), [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md), [REQUIREMENTS_TRACEABILITY.md](REQUIREMENTS_TRACEABILITY.md), and [LICENSE](LICENSE).
 
----
+## Render Deployment
 
-## 5. Security & Defensive Architecture
-* **Zero-Trust AI Key Custody:** Server-side Gemini execution only (`server/aiService.ts`).
-* **Perimeter Hardening:** Helmet CSP, dynamic CORS allowlist, 15 KB JSON limit, 30 req/min rate limit.
-* **Input Sanitization:** Dynamic ASCII control-character stripping (`0x00–0x1F`), strict range guards, CWE-209 generic 500 error responses.
-* **Database Rules:** Scoped `firestore.rules` enforcing `/users/{userId}/**` ownership and default deny.
+A Render Free-tier Node blueprint is included in [render.yaml](render.yaml) (alongside [.node-version](.node-version) and [Dockerfile](Dockerfile)):
 
----
+1. Connect this repository in Render via **New → Blueprint**.
+2. Set the `sync: false` environment variables (`DATABASE_URL`, `DATABASE_URL_UNPOOLED`, `NEXT_PUBLIC_FIREBASE_*`, optional `FIREBASE_PROJECT_ID`/`FIREBASE_CLIENT_EMAIL`/`FIREBASE_PRIVATE_KEY`, and optional `GEMINI_API_KEY`/`GEMINI_MODEL`).
+3. Run `npm run db:migrate` (and optionally `npm run db:seed` for demo data) against `DATABASE_URL_UNPOOLED`. See [DEPLOYMENT_GUIDE.md](DEPLOYMENT_GUIDE.md) for details.
 
-## 6. Accessibility (WCAG 2.2 AA)
-* **Semantic Landmarks:** `<header>`, `<nav>`, `<main>`, `<section>`, `<footer>`, plus skip-to-content link.
-* **Twin Representation Rule:** Every SVG (`RunwayChart`, `ExpiryHeatmap`, `NetworkGraphSvg`, `Sparkline`) pairs with an `.sr-only` structured description.
-* **Keyboard & RTL:** High-contrast `:focus-visible` outlines, bound `<label htmlFor>` inputs, ARIA live regions, and full Arabic `dir="rtl"` support.
+## Release status
 
----
+Deployment configuration is provided for Render, Azure App Service and Docker. **No public deployment is claimed.** Firebase Google OAuth, a live Gemini model/account smoke request, hosted HTTPS and the container image require external configuration/verification. The exact executed local checks and limitations are recorded in the test report. Original project specifications remain separate and unmodified in `MedBridge-AI-Specifications/`.
 
-## 7. Testing Results
-
-| Test Suite | Purpose | Tests | Status |
-|---|---|---|---|
-| `stockoutCompute.test.ts` | Stockout EMA, 4-day benchmark, `RangeError` edge cases | 6 | ✅ Passing |
-| `redistributionCompute.test.ts` | Expiry wastage, FEFO, cold-chain matching, procurement ROP | 5 | ✅ Passing |
-| `hooks.test.ts` | `useRedistribution` & `useSupplyAnalytics` state transitions | 2 | ✅ Passing |
-| `rendering.test.tsx` | Semantic landmarks, `.sr-only` twins, RTL `dir="rtl"` | 4 | ✅ Passing |
-| `dom.test.tsx` | Stock edits, transfer approval/dispatch, tab & scenario switching | 4 | ✅ Passing |
-| `api.test.ts` | Express 5 `/api/health`, `/api/supply-insights`, 400 validation, LRU cache | 5 | ✅ Passing |
-| **TOTAL** | **Full Verification Suite** | **26 / 26** | **✅ 100% Passing** |
-
----
-
-## 8. Final Evaluation Scorecard
-
-| Category | Score | Verified Evidence |
-|---|---|---|
-| Code Quality | 100 / 100 | All modules <= 153 lines, 0 Oxlint warnings/errors, strict TS, CI & ADRs |
-| Security | 100 / 100 | Helmet CSP, CORS, 15 KB cap, rate limiter, CWE-209 handler, `firestore.rules` |
-| Efficiency | 100 / 100 | SHA-256 LRU cache (<10ms), native SVGs, `React.memo`, 893ms build (83.24 kB gzip) |
-| Testing | 100 / 100 | 26/26 passing across 6 domain suites; 100% pure compute statement/fn coverage |
-| Accessibility | 100 / 100 | WCAG 2.2 AA landmarks, `.sr-only` twins, `:focus-visible`, ARIA live, Arabic RTL |
-| Problem Alignment | 100 / 100 | 100% RTM traceability + exact Facility A/B/C & Medicine X/Y/Z benchmark |
-| **OVERALL SCORE** | **100 / 100** | **Production-Grade Submission** |
-
----
-
-## 9. Project Structure
-
-```text
-src/
-├── components/         # Memoized UI panels & native SVGs (Dashboard, Expiry, Redistribution, Procurement, Intelligence)
-├── config/             # Non-secret client Firebase config
-├── context/            # AppContext provider & isolated contextRef
-├── hooks/              # Custom domain hooks (useSupplyAnalytics, useRedistribution, useAiInsights)
-├── lib/                # Pure compute engines (src/lib/compute/) & baselines (src/lib/constants/)
-├── services/           # Offline-first safeParse storage & backend API wrappers
-├── test/               # 6 domain-split Vitest suites
-└── types/              # Centralized strict TypeScript interfaces & enums
-server/                 # Modular Express 5 security, cache, validator, heuristic & Gemini gateway
-server.ts               # Express 5 entry point
-docs/                   # PLAN.md, DECISIONS.md (ADRs), CODE_QUALITY_REPORT.md
-```
+Final local verification: **72 unit/provider-adapter tests**, **11 production browser tests**, **80 responsive checks**, lint, typecheck and production build pass; dependency audit reports **zero known vulnerabilities**. Neon migrations and seed were applied. The latest live database rerun passed three cases, then timed out on cancellation, leaving six incomplete; readiness also timed out. Earlier database suites passed, but a stable connection and a fresh complete live suite are required before release. The read-only demo and isolated rehearsal remain available through their clearly labeled synthetic fallback.

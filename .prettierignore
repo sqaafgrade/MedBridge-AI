@@ -1,0 +1,8 @@
+MedBridge-AI-Specifications/
+node_modules/
+.next/
+.local/
+test-results/
+playwright-report/
+artifacts/
+package-lock.json
