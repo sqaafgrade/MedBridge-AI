@@ -1,10 +1,14 @@
-import { Network, sum } from '../domain';
-import { forecasts } from './stockout';
+import { Consumption, Network, sum } from '../domain';
+import { demandModel, forecasts, indexConsumption } from './stockout';
 import { expiryIntelligence, expiryTotals } from './expiry';
 import { redistribute } from './redistribution';
 import { procurement } from './procurement';
-export function metrics(n: Network) {
-  const risks = forecasts(n),
+export function metrics(
+  n: Network,
+  knownDemands?: Map<string, ReturnType<typeof demandModel>>,
+  historyIndex?: Map<string, Consumption[]>,
+) {
+  const risks = forecasts(n, undefined, knownDemands, historyIndex),
     expiry = expiryIntelligence(n, risks);
   return {
     risks,
@@ -29,9 +33,11 @@ export function metrics(n: Network) {
   };
 }
 export function analyze(n: Network) {
-  const baseline = metrics(n),
-    redistribution = redistribute(n, baseline.risks),
-    after = metrics(redistribution.projectedNetwork);
+  const historyIndex = indexConsumption(n.consumption);
+  const baseline = metrics(n, undefined, historyIndex),
+    knownDemands = new Map(baseline.risks.map((r) => [r.id, r.demand])),
+    redistribution = redistribute(n, baseline.risks, historyIndex),
+    after = metrics(redistribution.projectedNetwork, knownDemands, historyIndex);
   return {
     baseline,
     redistribution,

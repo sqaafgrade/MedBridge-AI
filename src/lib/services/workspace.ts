@@ -26,7 +26,7 @@ async function refreshDemo(): Promise<WorkspacePayload> {
       const network = await Promise.race([
         read,
         new Promise<null>((resolve) => {
-          timer = setTimeout(() => resolve(null), 9000);
+          timer = setTimeout(() => resolve(null), 4000);
         }),
       ]);
       if (network) return workspacePayload(network, 'Neon PostgreSQL · synthetic read-only tenant');

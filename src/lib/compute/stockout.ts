@@ -95,16 +95,33 @@ export function demandModel(history: Consumption[], asOf: string) {
     },
   };
 }
+/** Indexes consumption records by facility/medicine pair for a single batch computation. */
+export function indexConsumption(consumption: Consumption[]) {
+  const index = new Map<string, Consumption[]>();
+  for (const c of consumption) {
+    const key = pairId(c.facilityId, c.medicineId);
+    let list = index.get(key);
+    if (!list) {
+      list = [];
+      index.set(key, list);
+    }
+    list.push(c);
+  }
+  return index;
+}
 export function forecastPair(
   network: Network,
   facilityId: string,
   medicineId: string,
   horizon = DEFAULTS.horizon,
   knownDemand?: ReturnType<typeof demandModel>,
+  historyIndex?: Map<string, Consumption[]>,
 ) {
-  const history = network.consumption.filter(
-    (c) => c.facilityId === facilityId && c.medicineId === medicineId,
-  );
+  const history = historyIndex
+    ? historyIndex.get(pairId(facilityId, medicineId)) || []
+    : network.consumption.filter(
+        (c) => c.facilityId === facilityId && c.medicineId === medicineId,
+      );
   const demand = knownDemand || demandModel(history, network.asOf);
   const batches = network.batches.filter(
     (b) => b.facilityId === facilityId && b.medicineId === medicineId,
@@ -163,8 +180,22 @@ export function forecastPair(
   };
 }
 export type Forecast = ReturnType<typeof forecastPair>;
-export function forecasts(network: Network, horizon = DEFAULTS.horizon): Forecast[] {
+export function forecasts(
+  network: Network,
+  horizon = DEFAULTS.horizon,
+  knownDemands?: Map<string, ReturnType<typeof demandModel>>,
+  historyIndex = indexConsumption(network.consumption),
+): Forecast[] {
   return network.facilities.flatMap((f) =>
-    network.medicines.map((m) => forecastPair(network, f.id, m.id, horizon)),
+    network.medicines.map((m) =>
+      forecastPair(
+        network,
+        f.id,
+        m.id,
+        horizon,
+        knownDemands?.get(pairId(f.id, m.id)),
+        historyIndex,
+      ),
+    ),
   );
 }

@@ -1,5 +1,6 @@
 import { DEFAULTS, Network, Receipt, dateAdd } from '../domain';
 export function committedReceipts(n: Network, facilityId: string, medicineId: string): Receipt[] {
+  if (!n.proposals.length) return [];
   const receipts: Receipt[] = [];
   for (const p of n.proposals.filter(
     (p) =>
@@ -69,17 +70,12 @@ export function committedReceipts(n: Network, facilityId: string, medicineId: st
   return receipts;
 }
 export function supplyForPair(n: Network, facilityId: string, medicineId: string): Receipt[] {
-  return [
-    ...new Map(
-      [
-        ...n.receipts.filter(
-          (r) =>
-            r.facilityId === facilityId &&
-            r.medicineId === medicineId &&
-            !r.id.startsWith('committed-'),
-        ),
-        ...committedReceipts(n, facilityId, medicineId),
-      ].map((r) => [r.id, r]),
-    ).values(),
-  ];
+  const direct = n.receipts.filter(
+    (r) =>
+      r.facilityId === facilityId && r.medicineId === medicineId && !r.id.startsWith('committed-'),
+  );
+  if (!n.proposals.length) return direct;
+  const committed = committedReceipts(n, facilityId, medicineId);
+  if (!committed.length) return direct;
+  return [...new Map([...direct, ...committed].map((r) => [r.id, r])).values()];
 }

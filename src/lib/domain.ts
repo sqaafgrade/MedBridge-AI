@@ -169,10 +169,19 @@ export const DEFAULTS = {
   minimumShelfDays: 2,
   budget: 25000000,
 };
-export const dateAdd = (date: string, days: number) =>
-  new Date(new Date(date.slice(0, 10) + 'T00:00:00Z').getTime() + days * 86400000)
-    .toISOString()
-    .slice(0, 10);
+const dateAddCache = new Map<string, string>();
+export const dateAdd = (date: string, days: number) => {
+  const key = date.slice(0, 10) + ':' + days;
+  let value = dateAddCache.get(key);
+  if (!value) {
+    value = new Date(new Date(date.slice(0, 10) + 'T00:00:00Z').getTime() + days * 86400000)
+      .toISOString()
+      .slice(0, 10);
+    if (dateAddCache.size > 4096) dateAddCache.clear();
+    dateAddCache.set(key, value);
+  }
+  return value;
+};
 export const dayDiff = (a: string, b: string) =>
   Math.round((new Date(a.slice(0, 10)).getTime() - new Date(b.slice(0, 10)).getTime()) / 86400000);
 export const sum = (values: number[]) => values.reduce((a, b) => a + b, 0);

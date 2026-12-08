@@ -1,5 +1,5 @@
-import { DEFAULTS, Network, Route, dateAdd, sum } from '../domain';
-import { Forecast, forecastPair, forecasts } from './stockout';
+import { Consumption, DEFAULTS, Network, Route, dateAdd, sum } from '../domain';
+import { Forecast, forecastPair, forecasts, indexConsumption } from './stockout';
 import { simulateInventory } from './simulator';
 import { supplyForPair } from './supply';
 export interface Candidate {
@@ -63,6 +63,7 @@ export function evaluateCandidate(
   route: Route,
   limit = Infinity,
   known?: { donor: Forecast; receiver: Forecast },
+  historyIndex?: Map<string, Consumption[]>,
 ): Candidate | string {
   const active = n.proposals.filter((p) =>
     ['pending', 'approved', 'in_transit'].includes(p.status),
@@ -116,8 +117,8 @@ export function evaluateCandidate(
   const arrivalDate = dateAdd(n.asOf, Math.max(1, Math.ceil(route.durationHours / 24)));
   if (b.expiryDate < dateAdd(arrivalDate, DEFAULTS.minimumShelfDays))
     return 'Insufficient shelf life at arrival';
-  const dr = known?.donor || forecastPair(n, donor, medicineId),
-    rr = known?.receiver || forecastPair(n, receiver, medicineId);
+  const dr = known?.donor || forecastPair(n, donor, medicineId, DEFAULTS.horizon, undefined, historyIndex),
+    rr = known?.receiver || forecastPair(n, receiver, medicineId, DEFAULTS.horizon, undefined, historyIndex);
   if (
     dr.demand.daily === null ||
     rr.demand.daily === null ||
@@ -128,23 +129,36 @@ export function evaluateCandidate(
   if (!rr.stockoutDate || !rr.shortage) return 'No incremental shortage to prevent';
   if (arrivalDate > rr.stockoutDate)
     return 'Arrival after projected stockout; review recovery separately';
-  const occupancy =
-    sum(
-      n.batches
-        .filter((x) => x.facilityId === receiver && x.expiryDate >= n.asOf && x.status === 'usable')
-        .map((x) => x.onHand),
-    ) +
-    sum(
-      n.medicines
-        .flatMap((m) => supplyForPair(n, receiver, m.id))
-        .filter((x) => x.status === 'confirmed' && !x.id.startsWith('planning-'))
-        .map((x) => x.quantity),
-    ) +
-    sum(
-      active
-        .filter((p) => p.receiver === receiver && p.status === 'pending')
-        .flatMap((p) => p.lines.map((l) => l.quantity)),
-    );
+  let batchOcc = 0;
+  for (const x of n.batches) {
+    if (x.facilityId === receiver && x.expiryDate >= n.asOf && x.status === 'usable')
+      batchOcc += x.onHand;
+  }
+  let receiptOcc = 0;
+  if (!active.length) {
+    for (const x of n.receipts) {
+      if (
+        x.facilityId === receiver &&
+        x.status === 'confirmed' &&
+        !x.id.startsWith('planning-') &&
+        !x.id.startsWith('committed-')
+      )
+        receiptOcc += x.quantity;
+    }
+  } else {
+    for (const med of n.medicines) {
+      for (const x of supplyForPair(n, receiver, med.id)) {
+        if (x.status === 'confirmed' && !x.id.startsWith('planning-')) receiptOcc += x.quantity;
+      }
+    }
+  }
+  let pendingOcc = 0;
+  for (const p of active) {
+    if (p.receiver === receiver && p.status === 'pending') {
+      for (const l of p.lines) pendingOcc += l.quantity;
+    }
+  }
+  const occupancy = batchOcc + receiptOcc + pendingOcc;
   const reserve = dr.safetyStock || 0;
   const committedRoute = sum(
     active.filter((p) => p.routeId === route.id).flatMap((p) => p.lines.map((l) => l.quantity)),
@@ -159,13 +173,18 @@ export function evaluateCandidate(
     ),
   );
   if (max <= 0) return 'No unreserved stock or route/storage capacity';
+  const donorBatches = n.batches.filter(
+    (x) => x.facilityId === donor && x.medicineId === medicineId,
+  );
+  const donorReceipts = supplyForPair(n, donor, medicineId);
   const donorFeasible = (q: number) => {
-    const batches = n.batches
-      .filter((x) => x.facilityId === donor && x.medicineId === medicineId)
-      .map((x) => ({ ...x, onHand: x.onHand - (x.id === b.id ? q : 0) }));
+    const batches = donorBatches.map((x) => ({
+      ...x,
+      onHand: x.onHand - (x.id === b.id ? q : 0),
+    }));
     const sim = simulateInventory({
       batches,
-      receipts: supplyForPair(n, donor, medicineId),
+      receipts: donorReceipts,
       asOf: n.asOf,
       horizon: DEFAULTS.horizon,
       dailyDemand: dr.demand.daily!,
@@ -212,6 +231,7 @@ export function evaluateCandidate(
       medicineId,
       DEFAULTS.horizon,
       rr.demand,
+      historyIndex,
     );
   const consumed = after.simulation.consumedByBatch[`receipt-candidate-${initial.id}`] || 0;
   const quantity = Math.min(max, consumed, Math.max(0, rr.shortage! - (after.shortage || 0)));
@@ -221,8 +241,8 @@ export function evaluateCandidate(
     finalR =
       quantity === max
         ? after
-        : forecastPair(finalN, receiver, medicineId, DEFAULTS.horizon, rr.demand),
-    finalD = forecastPair(finalN, donor, medicineId, DEFAULTS.horizon, dr.demand);
+        : forecastPair(finalN, receiver, medicineId, DEFAULTS.horizon, rr.demand, historyIndex),
+    finalD = forecastPair(finalN, donor, medicineId, DEFAULTS.horizon, dr.demand, historyIndex);
   final.avoidedShortage = rr.shortage! - (finalR.shortage || 0);
   final.receiverAfter = finalR.shortage || 0;
   final.avoidedExpiry = Math.max(
@@ -239,7 +259,11 @@ export function evaluateCandidate(
   ];
   return final;
 }
-export function redistribute(network: Network, initialRisks?: Forecast[]) {
+export function redistribute(
+  network: Network,
+  initialRisks?: Forecast[],
+  historyIndex = indexConsumption(network.consumption),
+) {
   let working = {
     ...network,
     batches: network.batches.map((b) => ({ ...b })),
@@ -249,20 +273,32 @@ export function redistribute(network: Network, initialRisks?: Forecast[]) {
   const selected: Candidate[] = [],
     rejected: RejectedCandidate[] = [];
   const used = new Set<string>();
-  let cached = initialRisks || forecasts(working);
+  let cached = initialRisks || forecasts(working, undefined, undefined, historyIndex);
+  const routeByPair = new Map<string, Route>();
+  for (const r of working.routes) routeByPair.set(`${r.fromFacility}:${r.toFacility}`, r);
+  const cachedEval = new Map<
+    string,
+    { donor: string; receiver: string; routeId: string; result: Candidate | string }
+  >();
   for (let round = 0; round < network.batches.length; round++) {
     const candidates: Candidate[] = [];
-    for (const rr of cached.filter((r) => (r.shortage || 0) > 0))
-      for (const b of working.batches.filter(
-        (b) =>
-          b.medicineId === rr.medicineId &&
-          b.facilityId !== rr.facilityId &&
-          b.onHand > b.reserved &&
-          !used.has(b.id),
-      )) {
-        const route = working.routes.find(
-          (r) => r.fromFacility === b.facilityId && r.toFacility === rr.facilityId,
-        );
+    const byId = new Map(cached.map((r) => [r.id, r]));
+    const activeBatchesByMed = new Map<string, typeof working.batches>();
+    for (const b of working.batches) {
+      if (b.onHand > b.reserved && !used.has(b.id)) {
+        let list = activeBatchesByMed.get(b.medicineId);
+        if (!list) {
+          list = [];
+          activeBatchesByMed.set(b.medicineId, list);
+        }
+        list.push(b);
+      }
+    }
+    for (const rr of cached) {
+      if ((rr.shortage || 0) <= 0) continue;
+      for (const b of activeBatchesByMed.get(rr.medicineId) || []) {
+        if (b.facilityId === rr.facilityId) continue;
+        const route = routeByPair.get(`${b.facilityId}:${rr.facilityId}`);
         if (!route) {
           if (round === 0)
             rejected.push({
@@ -274,17 +310,31 @@ export function redistribute(network: Network, initialRisks?: Forecast[]) {
             });
           continue;
         }
-        const dr = cached.find((r) => r.id === `${b.facilityId}:${b.medicineId}`)!;
-        const result = evaluateCandidate(
-          working,
-          b.facilityId,
-          rr.facilityId,
-          rr.medicineId,
-          b.id,
-          route,
-          Infinity,
-          { donor: dr, receiver: rr },
-        );
+        const evalKey = `${rr.id}:${b.id}`;
+        const hit = cachedEval.get(evalKey);
+        let result: Candidate | string;
+        if (hit) {
+          result = hit.result;
+        } else {
+          const dr = byId.get(`${b.facilityId}:${b.medicineId}`)!;
+          result = evaluateCandidate(
+            working,
+            b.facilityId,
+            rr.facilityId,
+            rr.medicineId,
+            b.id,
+            route,
+            Infinity,
+            { donor: dr, receiver: rr },
+            historyIndex,
+          );
+          cachedEval.set(evalKey, {
+            donor: b.facilityId,
+            receiver: rr.facilityId,
+            routeId: route.id,
+            result,
+          });
+        }
         if (typeof result === 'string') {
           if (round === 0)
             rejected.push({
@@ -296,6 +346,7 @@ export function redistribute(network: Network, initialRisks?: Forecast[]) {
             });
         } else candidates.push(result);
       }
+    }
     candidates.sort(
       (a, b) =>
         b.avoidedShortage - a.avoidedShortage ||
@@ -309,10 +360,20 @@ export function redistribute(network: Network, initialRisks?: Forecast[]) {
     used.add(best.batchId);
     working = applyCandidate(working, best);
     working.routes.find((r) => r.id === best.routeId)!.capacity -= best.quantity;
+    for (const [k, v] of cachedEval) {
+      if (
+        v.donor === best.donor ||
+        v.donor === best.receiver ||
+        v.receiver === best.donor ||
+        v.receiver === best.receiver ||
+        v.routeId === best.routeId
+      )
+        cachedEval.delete(k);
+    }
     cached = cached.map((r) =>
       r.medicineId === best.medicineId &&
       (r.facilityId === best.donor || r.facilityId === best.receiver)
-        ? forecastPair(working, r.facilityId, r.medicineId, DEFAULTS.horizon, r.demand)
+        ? forecastPair(working, r.facilityId, r.medicineId, DEFAULTS.horizon, r.demand, historyIndex)
         : r,
     );
   }

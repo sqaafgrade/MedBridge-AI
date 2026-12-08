@@ -1,7 +1,12 @@
-import { DEFAULTS, Network, dateAdd, sum } from '../domain';
-import { forecastPair } from './stockout';
+import { DEFAULTS, Network, dateAdd, pairId, sum } from '../domain';
+import { demandModel, forecastPair, indexConsumption } from './stockout';
 import { supplyForPair } from './supply';
-export function procurement(input: Network, budget = DEFAULTS.budget) {
+export function procurement(
+  input: Network,
+  budget = DEFAULTS.budget,
+  knownDemands?: Map<string, ReturnType<typeof demandModel>>,
+  historyIndex = indexConsumption(input.consumption),
+) {
   let network = { ...input, receipts: [...input.receipts] },
     remainingBudget = budget;
   const available = new Map(network.offers.map((o) => [o.id, o.availableUnits]));
@@ -25,12 +30,24 @@ export function procurement(input: Network, budget = DEFAULTS.budget) {
   );
   const rows = [];
   const risks = network.facilities
-    .flatMap((f) => network.medicines.map((m) => forecastPair(network, f.id, m.id)))
+    .flatMap((f) =>
+      network.medicines.map((m) =>
+        forecastPair(
+          network,
+          f.id,
+          m.id,
+          DEFAULTS.horizon,
+          knownDemands?.get(pairId(f.id, m.id)),
+          historyIndex,
+        ),
+      ),
+    )
     .filter((r) => (r.demand.daily || 0) > 0)
     .sort(
       (a, b) =>
         (a.daysRemaining || Infinity) - (b.daysRemaining || Infinity) || a.id.localeCompare(b.id),
     );
+  const demandByPair = knownDemands || new Map(risks.map((r) => [r.id, r.demand]));
   for (const r of risks) {
     const incompatibleStorage =
       network.medicines.find((m) => m.id === r.medicineId)?.storageClass === 'cold' &&
@@ -47,7 +64,7 @@ export function procurement(input: Network, budget = DEFAULTS.budget) {
     for (const o of options) {
       if (residual <= 0) break;
       const horizon = o.leadDays + DEFAULTS.reviewDays + DEFAULTS.reserveDays,
-        full = forecastPair(network, r.facilityId, r.medicineId, horizon, r.demand),
+        full = forecastPair(network, r.facilityId, r.medicineId, horizon, r.demand, historyIndex),
         arrival = dateAdd(network.asOf, o.leadDays);
       // Safety demand is already included in this horizon: never add it twice.
       const need = sum(full.simulation.days.filter((d) => d.date >= arrival).map((d) => d.unmet));
@@ -81,7 +98,14 @@ export function procurement(input: Network, budget = DEFAULTS.budget) {
           status: 'confirmed',
           source: 'purchase',
         });
-      const modeled = forecastPair(trial, r.facilityId, r.medicineId, DEFAULTS.horizon, r.demand);
+      const modeled = forecastPair(
+        trial,
+        r.facilityId,
+        r.medicineId,
+        DEFAULTS.horizon,
+        r.demand,
+        historyIndex,
+      );
       residual = Math.max(0, need - quantity);
       rows.push({
         id: `${r.id}:${o.id}`,
@@ -147,7 +171,17 @@ export function procurement(input: Network, budget = DEFAULTS.budget) {
     projectedNetwork: network,
     residualUnmet: sum(
       network.facilities.flatMap((f) =>
-        network.medicines.map((m) => forecastPair(network, f.id, m.id).shortage || 0),
+        network.medicines.map(
+          (m) =>
+            forecastPair(
+              network,
+              f.id,
+              m.id,
+              DEFAULTS.horizon,
+              demandByPair.get(pairId(f.id, m.id)),
+              historyIndex,
+            ).shortage || 0,
+        ),
       ),
     ),
   };

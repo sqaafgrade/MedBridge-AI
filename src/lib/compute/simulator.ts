@@ -1,4 +1,4 @@
-import { Batch, Receipt, dateAdd, sum } from '../domain';
+import { Batch, Receipt, dateAdd } from '../domain';
 export interface DailyInventory {
   date: string;
   demand: number;
@@ -76,34 +76,53 @@ export function simulateInventory(input: {
     let need = Math.round((day + 1) * demand) - Math.round(day * demand);
     const dayDemand = need;
     if (inbound > 0) batches.sort(byExpiry);
+    let remaining = 0;
     for (const b of batches) {
-      if (b.expiryDate < date || b.status !== 'usable') continue;
-      const take = Math.min(b.onHand, need);
-      b.onHand -= take;
-      need -= take;
-      consumedByBatch[b.id] = (consumedByBatch[b.id] || 0) + take;
+      if (b.expiryDate >= date && b.status === 'usable') {
+        if (need > 0) {
+          const take = Math.min(b.onHand, need);
+          b.onHand -= take;
+          need -= take;
+          consumedByBatch[b.id] = (consumedByBatch[b.id] || 0) + take;
+        }
+      }
+      remaining += b.onHand;
     }
     days.push({
       date,
       demand: dayDemand,
       consumed: dayDemand - need,
       unmet: need,
-      remaining: sum(batches.map((b) => b.onHand)),
+      remaining,
       expired,
       inbound,
     });
   }
   // Batches expiring on the final day are usable that day; remaining units become waste next day.
   const last = calendar[horizon - 1];
-  for (const b of batches) if (b.expiryDate === last) waste[b.id] = (waste[b.id] || 0) + b.onHand;
+  let endingStock = 0;
+  for (const b of batches) {
+    if (b.expiryDate === last) waste[b.id] = (waste[b.id] || 0) + b.onHand;
+    else if (b.expiryDate > last) endingStock += b.onHand;
+  }
+  let totalUnmet = 0,
+    shortageDays = 0;
+  let stockoutDate: string | null = null;
+  for (const d of days) {
+    if (d.unmet > 0) {
+      totalUnmet += d.unmet;
+      shortageDays++;
+      if (!stockoutDate) stockoutDate = d.date;
+    }
+  }
   return {
     days,
     batches,
     waste,
     consumedByBatch,
-    totalUnmet: sum(days.map((d) => d.unmet)),
-    shortageDays: days.filter((d) => d.unmet > 0).length,
-    stockoutDate: days.find((d) => d.unmet > 0)?.date || null,
-    endingStock: sum(batches.filter((b) => b.expiryDate > last).map((b) => b.onHand)),
+    totalUnmet,
+    shortageDays,
+    stockoutDate,
+    endingStock,
   };
 }
