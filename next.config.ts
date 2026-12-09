@@ -16,6 +16,16 @@ const config: NextConfig = {
   output: 'standalone',
   poweredByHeader: false,
   devIndicators: false,
+  productionBrowserSourceMaps: false,
+  enablePrerenderSourceMaps: false,
+  typescript: {
+    // Typechecking runs sequentially in scripts/build.mjs to stay within 512 MB build memory.
+    ignoreBuildErrors: true,
+  },
+  experimental: {
+    webpackMemoryOptimizations: true,
+    serverSourceMaps: false,
+  },
   serverExternalPackages: ['pg', 'firebase-admin'],
   async headers() {
     return [
