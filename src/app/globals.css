@@ -5054,6 +5054,10 @@ h4 {
   display: inline-flex;
   align-items: center;
   flex-shrink: 0;
+}
+.language-trigger {
+  display: inline-flex;
+  align-items: center;
   gap: 8px;
   min-height: 44px;
   padding: 4px 12px 4px 6px;
@@ -5071,7 +5075,8 @@ h4 {
     transform 0.18s,
     background 0.18s;
 }
-.language-switcher:hover {
+.language-trigger:hover,
+.language-switcher.open .language-trigger {
   border-color: var(--ink);
   box-shadow: var(--shadow);
   transform: translateY(-1px);
@@ -5089,7 +5094,8 @@ h4 {
     background 0.18s,
     color 0.18s;
 }
-.language-switcher:hover .language-badge {
+.language-trigger:hover .language-badge,
+.language-switcher.open .language-badge {
   background: var(--primary);
   color: #171914;
 }
@@ -5120,37 +5126,118 @@ h4 {
   color: var(--muted);
   flex-shrink: 0;
   transition:
-    transform 0.18s,
+    transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
     color 0.18s;
 }
-.language-switcher:hover .language-chevron {
+.language-trigger:hover .language-chevron {
   color: var(--ink);
-  transform: translateY(1px);
 }
-.language-switcher > select,
-.workspace .language-switcher > select,
-.modal .language-switcher > select {
+.language-switcher.open .language-chevron {
+  color: var(--ink);
+  transform: rotate(180deg);
+}
+.language-native,
+.workspace .language-native,
+.modal .language-native {
   position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  min-height: 100%;
-  margin: 0;
+  right: 2px;
+  bottom: 2px;
+  width: 4px;
+  height: 4px;
+  min-height: 4px;
   padding: 0 !important;
+  margin: 0;
   border: 0;
-  border-radius: 999px;
-  opacity: 0;
-  background: var(--panel);
-  color: var(--text);
+  opacity: 0.001;
+  background: transparent;
   cursor: pointer;
 }
-.language-switcher:focus-within {
+.language-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 120;
+  min-width: 176px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px;
+  background: var(--panel);
+  border: 1.5px solid var(--ink);
+  border-radius: 16px;
+  box-shadow: var(--shadow-lg);
+  transform-origin: top right;
+  animation: language-menu-in 0.18s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes language-menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+.language-option {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1px solid transparent;
+  border-radius: 11px;
+  background: transparent;
+  color: var(--text);
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background 0.14s,
+    border-color 0.14s,
+    color 0.14s;
+}
+.language-option:hover {
+  background: var(--panel2);
+  color: var(--ink);
+}
+.language-option.selected {
+  background: var(--info-bg);
+  border-color: var(--primary);
+  color: #171914;
+  font-weight: 700;
+}
+.language-option-code {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 24px;
+  border-radius: 999px;
+  background: var(--panel2);
+  color: var(--text);
+  font-size: 0.62rem;
+  font-weight: 750;
+  letter-spacing: 0.05em;
+  flex-shrink: 0;
+}
+.language-option.selected .language-option-code {
+  background: var(--primary);
+  color: #171914;
+}
+.language-option-label {
+  flex: 1;
+}
+.language-check {
+  color: #171914;
+  flex-shrink: 0;
+}
+.language-trigger:focus-visible {
   outline: 3px solid var(--accent);
   outline-offset: 3px;
   border-color: var(--ink);
-}
-.language-switcher select:focus-visible {
-  outline: none;
 }
 .hero-backdrop {
   position: relative;
@@ -5315,6 +5402,10 @@ body:has(.workspace.theme-dark) .modal {
 .theme-dark .badge.received {
   color: var(--success-ink);
 }
+.theme-dark .language-trigger {
+  color: var(--text);
+  border-color: var(--border);
+}
 .theme-dark .language-badge {
   background: var(--info-bg);
   color: var(--primary);
@@ -5322,6 +5413,19 @@ body:has(.workspace.theme-dark) .modal {
 .theme-dark .language-code {
   background: var(--panel2);
   color: var(--muted);
+}
+.theme-dark .language-menu {
+  border-color: var(--border);
+  background: var(--panel);
+}
+.theme-dark .language-option.selected {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #171914;
+}
+.theme-dark .language-option.selected .language-option-code {
+  background: #171914;
+  color: var(--primary);
 }
 .login-form > .language-switcher {
   align-self: flex-end;
@@ -5375,8 +5479,8 @@ thead th {
     align-items: flex-end;
     gap: 2px;
   }
-  .modal-header-actions .language-switcher {
-    padding: 4px 10px 4px 10px;
+  .modal-header-actions .language-trigger {
+    padding: 4px 10px;
     font-size: 0.72rem;
   }
   .modal-header-actions .language-badge,
@@ -5409,10 +5513,21 @@ thead th {
     width: 100%;
     max-width: none;
   }
+  .marketing-links .language-trigger {
+    width: 100%;
+    justify-content: flex-start;
+  }
+  .marketing-links .language-trigger .language-chevron {
+    margin-left: auto;
+  }
+  .marketing-links .language-menu {
+    left: 0;
+    right: 0;
+  }
   .topbar-actions {
     gap: 4px;
   }
-  .topbar .language-switcher {
+  .topbar .language-trigger {
     padding: 4px 10px 4px 6px;
   }
   .topbar .language-code {
@@ -5445,7 +5560,7 @@ thead th {
   .topbar-actions .avatar {
     display: none;
   }
-  .topbar .language-switcher {
+  .topbar .language-trigger {
     padding: 4px 10px;
     font-size: 0.72rem;
   }

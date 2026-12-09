@@ -35,7 +35,7 @@
 .landing :focus-visible {
   outline-color: var(--ink);
 }
-.landing .language-switcher:focus-within {
+.landing .language-trigger:focus-visible {
   outline-color: var(--ink);
 }
 .landing .section-wrap {
@@ -64,7 +64,7 @@
   font-size: 0.84rem;
   gap: 28px;
 }
-.landing .language-switcher {
+.landing .language-trigger {
   background: var(--panel);
   border-radius: 999px;
   font-size: 0.76rem;
