@@ -5,13 +5,11 @@ services:
     region: oregon
     plan: free
     buildCommand: npm ci --include=dev && npm run build
-    startCommand: npm run start
+    startCommand: node --max-old-space-size=384 scripts/start.mjs
     healthCheckPath: /api/health
     envVars:
       - key: NODE_VERSION
         value: '24'
-      - key: NODE_OPTIONS
-        value: --max-old-space-size=384
       - key: NODE_ENV
         value: production
       - key: NEXT_TELEMETRY_DISABLED

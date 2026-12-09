@@ -9,7 +9,7 @@
   "scripts": {
     "dev": "next dev --webpack --hostname 0.0.0.0",
     "build": "next build --webpack && node scripts/package-standalone.mjs",
-    "start": "node scripts/start.mjs",
+    "start": "node --max-old-space-size=384 scripts/start.mjs",
     "lint": "eslint . --max-warnings 0",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
