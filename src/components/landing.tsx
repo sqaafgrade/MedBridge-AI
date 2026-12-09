@@ -1,7 +1,10 @@
-'use client';
+﻿'use client';
+import { LanguageSwitcher } from './language-switcher';
+import { useLocale } from '@/components/locale-provider';
 import { useState } from 'react';
 import { AnimatePresence, motion, MotionConfig } from 'motion/react';
 import Link from 'next/link';
+import Image from 'next/image';
 import {
   Activity,
   ArrowUpRight,
@@ -24,7 +27,6 @@ import {
 import { Brand } from './brand';
 import { NetworkGraph } from './network';
 import type { WorkspacePayload } from '@/lib/services/workspace';
-import { money, number, date } from '@/lib/format';
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 const VIEWPORT = { once: true, amount: 0.14 } as const;
@@ -40,27 +42,36 @@ function reveal(delay = 0, y = 22) {
 }
 
 export function Landing({ data }: { data: WorkspacePayload }) {
+  const { t, number, money, date } = useLocale();
+
   const [step, setStep] = useState(0),
     [menu, setMenu] = useState(false);
   const { network, analytics, redistribution } = data;
   const risk = analytics.baseline.risks.find((r) => r.id === 'fac-a:med-x')!;
   const steps = [
     {
-      title: 'Anticipate the gap',
-      text: `Facility A holds ${risk.onHand} units of Medicine X. Historical consumption projects the first unmet demand on ${date(risk.stockoutDate)}.`,
-      tag: 'Forecasted, with evidence',
+      title: t('landing.anticipateTheGap'),
+      text: t('landing.facilityAHoldsV0UnitsOfMedicineXHistorical', {
+        v0: risk.onHand,
+        v1: date(risk.stockoutDate),
+      }),
+      tag: t('landing.forecastedWithEvidence'),
       icon: Activity,
     },
     {
-      title: 'Find a safer balance',
-      text: `The batch-aware engine finds ${redistribution.selected.filter((c) => c.medicineId === 'med-x' && c.receiver === 'fac-a').length} feasible Medicine X allocations, checking donor reserves, transport and remaining shelf life.`,
-      tag: 'Feasibility verified',
+      title: t('landing.findASaferBalance'),
+      text: t('landing.theBatchAwareEngineFindsV0FeasibleMedicineX', {
+        v0: redistribution.selected.filter(
+          (c) => c.medicineId === 'med-x' && c.receiver === 'fac-a',
+        ).length,
+      }),
+      tag: t('landing.feasibilityVerified'),
       icon: ScanLine,
     },
     {
-      title: 'Coordinate with confidence',
-      text: 'Review the recommendation, obtain separate donor and receiver approvals, then simulate dispatch and receipt in an isolated rehearsal.',
-      tag: 'Human authorization, always',
+      title: t('landing.coordinateWithConfidence'),
+      text: t('landing.reviewTheRecommendationObtainSeparateDonorAndReceiverApprovals'),
+      tag: t('landing.humanAuthorizationAlways'),
       icon: PackageCheck,
     },
   ];
@@ -69,34 +80,35 @@ export function Landing({ data }: { data: WorkspacePayload }) {
     <MotionConfig reducedMotion="user">
       <div className="landing">
         <a href="#main" className="skip-link">
-          Skip to content
+          {t('landing.skipToContent')}
         </a>
         <header className="marketing-nav">
           <div className="marketing-nav-inner">
             <Brand />
             <nav
-              aria-label="Main navigation"
+              aria-label={t('landing.mainNavigation')}
               className={menu ? 'marketing-links open' : 'marketing-links'}
             >
               <a href="#platform" onClick={() => setMenu(false)}>
-                Platform
+                {t('landing.platform')}
               </a>
               <a href="#workflow" onClick={() => setMenu(false)}>
-                How it works
+                {t('landing.howItWorks')}
               </a>
               <a href="#impact" onClick={() => setMenu(false)}>
-                Impact
+                {t('landing.impact')}
               </a>
               <Link href="/login" onClick={() => setMenu(false)}>
-                Sign in
+                {t('landing.signIn')}
               </Link>
+              <LanguageSwitcher />
             </nav>
             <Link className="btn btn-dark nav-cta" href="/demo">
-              Explore the platform <ArrowUpRight size={16} />
+              {t('landing.exploreThePlatform')} <ArrowUpRight size={16} />
             </Link>
             <button
               className="icon-button mobile-toggle"
-              aria-label={menu ? 'Close menu' : 'Open menu'}
+              aria-label={menu ? t('landing.closeMenu') : t('landing.openMenu')}
               aria-expanded={menu}
               onClick={() => setMenu(!menu)}
             >
@@ -116,68 +128,112 @@ export function Landing({ data }: { data: WorkspacePayload }) {
           </div>
         </header>
         <main id="main">
-          <section className="hero section-wrap">
-            <motion.div
-              className="hero-copy"
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6, ease: EASE }}
-            >
+          <div className="hero-backdrop">
+            <picture className="hero-picture">
+              <source
+                media="(max-width: 767px)"
+                srcSet="/images/pharmacy-hero-yellow-v2-mobile.webp"
+              />
+              <Image
+                className="hero-photograph"
+                src="/images/pharmacy-hero-yellow-v2.webp"
+                alt=""
+                fill
+                sizes="100vw"
+                loading="eager"
+                fetchPriority="high"
+              />
+            </picture>
+            <div className="hero-overlay" aria-hidden="true" />
+            <section className="hero section-wrap">
               <motion.div
-                className="eyebrow"
-                initial={{ opacity: 0, y: 12 }}
+                className="hero-copy"
+                initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.45, delay: 0.05, ease: EASE }}
+                transition={{ duration: 0.6, ease: EASE }}
               >
-                <span className="tiny-line">
-                  <Activity size={14} />
-                </span>
-                HEALTHCARE SUPPLY INTELLIGENCE
+                <motion.div
+                  className="eyebrow"
+                  initial={{ opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.45, delay: 0.05, ease: EASE }}
+                >
+                  <span className="tiny-line">
+                    <Activity size={14} />
+                  </span>
+                  {t('landing.healthcareSupplyIntelligence')}
+                </motion.div>
+                <motion.h1
+                  initial={{ opacity: 0, y: 16 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.55, delay: 0.12, ease: EASE }}
+                >
+                  {t('landing.essentialMedicines')}
+                  <br />
+                  {t('landing.availableWhen')}
+                  <br />
+                  <span>{t('landing.theyMatter')}</span>
+                </motion.h1>
+                <motion.p
+                  initial={{ opacity: 0, y: 14 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.52, delay: 0.2, ease: EASE }}
+                >
+                  {t('landing.seeShortagesBeforeTheyHappenConnectSurplusToNeed')}
+                </motion.p>
+                <motion.div
+                  className="hero-actions"
+                  initial={{ opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.5, delay: 0.28, ease: EASE }}
+                >
+                  <Link className="btn btn-dark" href="/login">
+                    <GoogleMark />
+                    {t('landing.continueWithGoogle')}
+                  </Link>
+                  <Link className="text-link" href="/demo">
+                    {t('landing.exploreDemo')} <ChevronRight size={17} />
+                  </Link>
+                </motion.div>
+                <motion.div
+                  className="hero-footnote"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  transition={{ duration: 0.5, delay: 0.36, ease: EASE }}
+                >
+                  <ShieldCheck size={16} /> {t('landing.explainableIntelligenceHumanLedDecisions')}
+                </motion.div>
               </motion.div>
-              <motion.h1
-                initial={{ opacity: 0, y: 16 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.55, delay: 0.12, ease: EASE }}
-              >
-                Essential medicines.
-                <br />
-                Available when
-                <br />
-                <span>they matter.</span>
-              </motion.h1>
-              <motion.p
-                initial={{ opacity: 0, y: 14 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.52, delay: 0.2, ease: EASE }}
-              >
-                See shortages before they happen. Connect surplus to need. Make every medicine count
-                across your healthcare network.
-              </motion.p>
-              <motion.div
-                className="hero-actions"
-                initial={{ opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.5, delay: 0.28, ease: EASE }}
-              >
-                <Link className="btn btn-dark" href="/login">
-                  <GoogleMark />
-                  Continue with Google
-                </Link>
-                <Link className="text-link" href="/demo">
-                  Explore demo <ChevronRight size={17} />
-                </Link>
-              </motion.div>
-              <motion.div
-                className="hero-footnote"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ duration: 0.5, delay: 0.36, ease: EASE }}
-              >
-                <ShieldCheck size={16} /> Explainable intelligence. Human-led decisions.
-              </motion.div>
+            </section>
+            <div className="hero-photo-note">
+              <span aria-hidden="true" />
+              {t('landing.visibilityStartsAvailability')}
+            </div>
+          </div>
+          <div className="principle-strip">
+            <motion.div className="section-wrap" {...reveal(0, 14)}>
+              <motion.span {...reveal(0.05, 10)}>
+                <Activity />
+                {t('landing.predictShortages')}
+              </motion.span>
+              <i />
+              <motion.span {...reveal(0.13, 10)}>
+                <Boxes />
+                {t('landing.preventWaste')}
+              </motion.span>
+              <i />
+              <motion.span {...reveal(0.21, 10)}>
+                <Hospital />
+                {t('landing.protectAvailability')}
+              </motion.span>
+              <motion.small {...reveal(0.28, 10)}>
+                {t('landing.oneConnectedIntelligenceLayer')}
+              </motion.small>
             </motion.div>
+          </div>
+          <section className="problem-section section-wrap" id="platform">
             <motion.div
-              className="hero-visual"
+              className="hero-visual problem-visual"
               initial={{ opacity: 0, y: 26, scale: 0.985 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               transition={{ duration: 0.65, delay: 0.15, ease: EASE }}
@@ -188,15 +244,15 @@ export function Landing({ data }: { data: WorkspacePayload }) {
                   <i />
                   <i />
                 </span>
-                <span>NETWORK INTELLIGENCE</span>
-                <span className="simulation-pill">SIMULATION</span>
+                <span>{t('landing.networkIntelligence')}</span>
+                <span className="simulation-pill">{t('landing.simulation')}</span>
               </div>
               <div className="hero-network-header">
                 <div>
-                  <span className="overline">WESTERN REGION</span>
-                  <h3>A connected view. A better decision.</h3>
+                  <span className="overline">{t('landing.westernRegion')}</span>
+                  <h3>{t('landing.aConnectedViewABetterDecision')}</h3>
                 </div>
-                <span className="date-pill">30-day horizon</span>
+                <span className="date-pill">{t('landing.30DayHorizon')}</span>
               </div>
               <NetworkGraph
                 network={network}
@@ -215,10 +271,12 @@ export function Landing({ data }: { data: WorkspacePayload }) {
                   <Activity size={18} />
                 </span>
                 <div>
-                  <strong>Medicine X · Facility A</strong>
-                  <small>Projected shortage in {risk.daysRemaining} days</small>
+                  <strong>{t('landing.medicineXFacilityA')}</strong>
+                  <small>
+                    {t('landing.projectedShortageIn')} {risk.daysRemaining} {t('landing.days')}
+                  </small>
                 </div>
-                <span className="badge critical">Review</span>
+                <span className="badge critical">{t('landing.review')}</span>
               </motion.div>
               <div className="visual-stats">
                 <motion.div
@@ -227,7 +285,7 @@ export function Landing({ data }: { data: WorkspacePayload }) {
                   transition={{ duration: 0.45, delay: 0.3, ease: EASE }}
                 >
                   <strong>{network.facilities.length}</strong>
-                  <span>Connected facilities</span>
+                  <span>{t('landing.connectedFacilities')}</span>
                 </motion.div>
                 <motion.div
                   initial={{ opacity: 0, y: 12 }}
@@ -235,7 +293,7 @@ export function Landing({ data }: { data: WorkspacePayload }) {
                   transition={{ duration: 0.45, delay: 0.38, ease: EASE }}
                 >
                   <strong>{number(analytics.impact.unmetUnitsAvoided)}</strong>
-                  <span>Unmet units avoidable*</span>
+                  <span>{t('landing.unmetUnitsAvoidable')}</span>
                 </motion.div>
                 <motion.div
                   initial={{ opacity: 0, y: 12 }}
@@ -243,111 +301,88 @@ export function Landing({ data }: { data: WorkspacePayload }) {
                   transition={{ duration: 0.45, delay: 0.46, ease: EASE }}
                 >
                   <strong>{money(analytics.impact.expiryValuePotentiallySaved)}</strong>
-                  <span>Potential expiry savings*</span>
+                  <span>{t('landing.potentialExpirySavings')}</span>
                 </motion.div>
               </div>
               <p className="visual-caption">
-                *Modeled potential from synthetic records. No real transfers or patient outcomes.
+                {t('landing.modeledPotentialFromSyntheticRecordsNoRealTransfersOr')}
               </p>
             </motion.div>
-          </section>
-          <div className="principle-strip">
-            <motion.div className="section-wrap" {...reveal(0, 14)}>
-              <motion.span {...reveal(0.05, 10)}>
-                <Activity />
-                Predict shortages
-              </motion.span>
-              <i />
-              <motion.span {...reveal(0.13, 10)}>
-                <Boxes />
-                Prevent waste
-              </motion.span>
-              <i />
-              <motion.span {...reveal(0.21, 10)}>
-                <Hospital />
-                Protect availability
-              </motion.span>
-              <motion.small {...reveal(0.28, 10)}>
-                One connected intelligence layer.
-              </motion.small>
-            </motion.div>
-          </div>
-          <section className="problem-section section-wrap" id="platform">
-            <motion.div className="section-heading" {...reveal(0)}>
-              <span className="eyebrow">THE PROBLEM ISN’T ALWAYS SUPPLY</span>
-              <h2>
-                It’s what your network
-                <br />
-                can’t see.
-              </h2>
-            </motion.div>
-            <motion.div className="problem-copy" {...reveal(0.12)}>
-              <p>
-                A critical medicine can be running out at one facility while the same medicine sits
-                unused, approaching expiry, just a few kilometres away.
-              </p>
-              <p>
-                MedBridge AI brings demand, inventory, expiry and logistics into one decision
-                workflow—so your team can act while there’s still time.
-              </p>
-              <motion.div className="inline-note" {...reveal(0.22, 14)}>
-                <CheckCircle2 size={20} /> Built for coordinators. Grounded in facility-level
-                evidence.
+            <div className="problem-story">
+              <motion.div className="section-heading" {...reveal(0)}>
+                <span className="eyebrow">{t('landing.theProblemIsnTAlwaysSupply')}</span>
+                <h2>
+                  {t('landing.itSWhatYourNetwork')}
+                  <br />
+                  {t('landing.canTSee')}
+                </h2>
               </motion.div>
-            </motion.div>
+              <motion.div className="problem-copy" {...reveal(0.12)}>
+                <p>{t('landing.aCriticalMedicineCanBeRunningOutAtOne')}</p>
+                <p>{t('landing.medbridgeAiBringsDemandInventoryExpiryAndLogisticsInto')}</p>
+                <motion.div className="inline-note" {...reveal(0.22, 14)}>
+                  <CheckCircle2 size={20} />{' '}
+                  {t('landing.builtForCoordinatorsGroundedInFacilityLevelEvidence')}
+                </motion.div>
+              </motion.div>
+            </div>
           </section>
           <section className="capabilities section-wrap">
             <motion.div className="section-heading horizontal" {...reveal(0)}>
               <div>
-                <span className="eyebrow">FIVE ENGINES. ONE CONNECTED WORKFLOW.</span>
+                <span className="eyebrow">{t('landing.fiveEnginesOneConnectedWorkflow')}</span>
                 <h2>
-                  From fragmented stock
+                  {t('landing.fromFragmentedStock')}
                   <br />
-                  to shared intelligence.
+                  {t('landing.toSharedIntelligence')}
                 </h2>
               </div>
               <p>
-                Deterministic calculations at the core.
+                {t('landing.deterministicCalculationsAtTheCore')}
                 <br />
-                AI that explains the evidence.
+                {t('landing.aiThatExplainsTheEvidence')}
               </p>
             </motion.div>
             <div className="engine-grid">
               {[
                 {
                   icon: Activity,
-                  title: 'See the shortage ahead',
-                  text: 'Daily consumption forecasting, usable stock and confirmed receipts reveal emerging supply gaps.',
+                  title: t('landing.seeTheShortageAhead'),
+                  text: t(
+                    'landing.dailyConsumptionForecastingUsableStockAndConfirmedReceiptsReveal',
+                  ),
                   link: 'risks',
-                  label: 'Stockout intelligence',
+                  label: t('landing.stockoutIntelligence'),
                 },
                 {
                   icon: Clock3,
-                  title: 'Give every batch a future',
-                  text: 'FEFO simulation identifies units unlikely to be consumed before expiry—and where they could help.',
+                  title: t('landing.giveEveryBatchAFuture'),
+                  text: t('landing.fefoSimulationIdentifiesUnitsUnlikelyToBeConsumedBefore'),
                   link: 'expiry',
-                  label: 'Expiry intelligence',
+                  label: t('landing.expiryIntelligence'),
                 },
                 {
                   icon: Truck,
-                  title: 'Move surplus toward need',
-                  text: 'Rank feasible allocations after checking donor reserves, shelf life, cold chain and arrival times.',
+                  title: t('landing.moveSurplusTowardNeed'),
+                  text: t('landing.rankFeasibleAllocationsAfterCheckingDonorReservesShelfLife'),
                   link: 'redistribution',
-                  label: 'Smart redistribution',
+                  label: t('landing.smartRedistribution'),
                 },
                 {
                   icon: Boxes,
-                  title: 'Buy what’s still needed',
-                  text: 'Plan residual demand around supplier lead times, pack sizes, existing inbound and your budget.',
+                  title: t('landing.buyWhatSStillNeeded'),
+                  text: t('landing.planResidualDemandAroundSupplierLeadTimesPackSizes'),
                   link: 'procurement',
-                  label: 'Procurement planning',
+                  label: t('landing.procurementPlanning'),
                 },
                 {
                   icon: BrainCircuit,
-                  title: 'Understand every decision',
-                  text: 'Trace recommendations to verified inputs, explicit assumptions and operational constraints.',
+                  title: t('landing.understandEveryDecision'),
+                  text: t(
+                    'landing.traceRecommendationsToVerifiedInputsExplicitAssumptionsAndOperational',
+                  ),
                   link: 'intelligence',
-                  label: 'AI decision intelligence',
+                  label: t('landing.aiDecisionIntelligence'),
                 },
               ].map(({ icon: Icon, ...item }, i) => (
                 <MotionLink
@@ -370,7 +405,7 @@ export function Landing({ data }: { data: WorkspacePayload }) {
                   <h3>{item.title}</h3>
                   <p>{item.text}</p>
                   <span className="engine-explore">
-                    Explore capability <ChevronRight size={16} />
+                    {t('landing.exploreCapability')} <ChevronRight size={16} />
                   </span>
                 </MotionLink>
               ))}
@@ -379,20 +414,19 @@ export function Landing({ data }: { data: WorkspacePayload }) {
           <section className="workflow-section" id="workflow">
             <div className="section-wrap workflow-layout">
               <motion.div {...reveal(0)}>
-                <span className="eyebrow">INTELLIGENCE THAT LEADS TO ACTION</span>
+                <span className="eyebrow">{t('landing.intelligenceThatLeadsToAction')}</span>
                 <h2>
-                  A shortage spotted.
-                  <br />A connection made.
+                  {t('landing.aShortageSpotted')}
                   <br />
-                  <span>A better balance.</span>
+                  {t('landing.aConnectionMade')}
+                  <br />
+                  <span>{t('landing.aBetterBalance')}</span>
                 </h2>
-                <p>
-                  Follow a reproducible Medicine X scenario across fictional facilities A and B.
-                </p>
+                <p>{t('landing.followAReproducibleMedicineXScenarioAcrossFictionalFacilities')}</p>
                 <div
                   className="workflow-tabs"
                   role="tablist"
-                  aria-label="Supply intelligence workflow"
+                  aria-label={t('landing.supplyIntelligenceWorkflow')}
                 >
                   {steps.map((s, i) => (
                     <motion.button
@@ -430,7 +464,7 @@ export function Landing({ data }: { data: WorkspacePayload }) {
                   ))}
                 </div>
                 <Link href="/lab" className="text-link">
-                  Run the interactive rehearsal <ChevronRight size={16} />
+                  {t('landing.runTheInteractiveRehearsal')} <ChevronRight size={16} />
                 </Link>
               </motion.div>
               <motion.div
@@ -445,15 +479,17 @@ export function Landing({ data }: { data: WorkspacePayload }) {
               >
                 <div className="walkthrough-top">
                   <span>
-                    <Sparkles size={16} /> SYNTHETIC SCENARIO
+                    <Sparkles size={16} /> {t('landing.syntheticScenario')}
                   </span>
                   <span>0{step + 1} / 03</span>
                 </div>
                 <div className="walkthrough-nodes">
                   <div className={step === 0 ? 'facility-box problem' : 'facility-box'}>
                     <Hospital />
-                    <strong>Facility A</strong>
-                    <span>{risk.onHand} units · shortage risk</span>
+                    <strong>{t('landing.facilityA')}</strong>
+                    <span>
+                      {risk.onHand} {t('landing.unitsShortageRisk')}
+                    </span>
                   </div>
                   <div className={'moving-package step-' + step}>
                     <div className="package-path" />
@@ -461,14 +497,14 @@ export function Landing({ data }: { data: WorkspacePayload }) {
                   </div>
                   <div className="facility-box">
                     <Hospital />
-                    <strong>Facility B</strong>
+                    <strong>{t('landing.facilityB')}</strong>
                     <span>
                       {number(
                         network.batches
                           .filter((b) => b.facilityId === 'fac-b' && b.medicineId === 'med-x')
                           .reduce((s, b) => s + b.onHand, 0),
                       )}{' '}
-                      units · usable surplus
+                      {t('landing.unitsUsableSurplus')}
                     </span>
                   </div>
                 </div>
@@ -495,18 +531,15 @@ export function Landing({ data }: { data: WorkspacePayload }) {
           </section>
           <section className="impact-section section-wrap" id="impact">
             <motion.div {...reveal(0)}>
-              <span className="eyebrow">MEASURED POSSIBILITIES, HONESTLY PRESENTED</span>
+              <span className="eyebrow">{t('landing.measuredPossibilitiesHonestlyPresented')}</span>
               <h2>
-                Make the potential
+                {t('landing.makeThePotential')}
                 <br />
-                impact visible.
+                {t('landing.impactVisible')}
               </h2>
-              <p>
-                Compare no action with feasible redistribution using the same clock, demand model
-                and inventory records.
-              </p>
+              <p>{t('landing.compareNoActionWithFeasibleRedistributionUsingTheSame')}</p>
               <Link href="/demo/reports" className="text-link">
-                Inspect the evidence <ChevronRight size={17} />
+                {t('landing.inspectTheEvidence')} <ChevronRight size={17} />
               </Link>
             </motion.div>
             <div className="impact-numbers">
@@ -517,7 +550,7 @@ export function Landing({ data }: { data: WorkspacePayload }) {
                 transition={{ duration: 0.55, delay: 0.06, ease: EASE }}
               >
                 <strong>{number(analytics.impact.shortageDaysAvoided)}</strong>
-                <span>Projected shortage-days avoidable</span>
+                <span>{t('landing.projectedShortageDaysAvoidable')}</span>
               </motion.div>
               <motion.div
                 initial={{ opacity: 0, y: 24, scale: 0.975 }}
@@ -526,45 +559,41 @@ export function Landing({ data }: { data: WorkspacePayload }) {
                 transition={{ duration: 0.55, delay: 0.16, ease: EASE }}
               >
                 <strong>{number(analytics.impact.expiryUnitsPotentiallySaved)}</strong>
-                <span>Units potentially saved from expiry</span>
+                <span>{t('landing.unitsPotentiallySavedFromExpiry')}</span>
               </motion.div>
               <motion.p {...reveal(0.24, 12)}>
-                Calculated from the seeded network as of {date(network.asOf)}. Potential outcomes
-                are estimates, never claims of real healthcare impact.
+                {t('landing.calculatedFromTheSeededNetworkAsOf')} {date(network.asOf)}
+                {t('landing.potentialOutcomesAreEstimatesNeverClaimsOfRealHealthcare')}
               </motion.p>
             </div>
           </section>
           <section className="trust-section section-wrap">
             <motion.div className="trust-title" {...reveal(0)}>
               <LockKeyhole />
-              <h2>Trust is part of the architecture.</h2>
-              <p>Designed for the realities of healthcare operations.</p>
+              <h2>{t('landing.trustIsPartOfTheArchitecture')}</h2>
+              <p>{t('landing.designedForTheRealitiesOfHealthcareOperations')}</p>
             </motion.div>
             <div className="trust-grid">
               <motion.div {...reveal(0.06)}>
                 <ShieldCheck />
-                <h3>Authorized by people</h3>
-                <p>
-                  Google-only sign-in, explicitly provisioned roles and separate facility approvals.
-                </p>
+                <h3>{t('landing.authorizedByPeople')}</h3>
+                <p>{t('landing.googleOnlySignInExplicitlyProvisionedRolesAndSeparate')}</p>
               </motion.div>
               <motion.div {...reveal(0.15)}>
                 <ScanLine />
-                <h3>Verifiable by design</h3>
-                <p>Batch-level evidence, historical backtesting and an append-only audit trail.</p>
+                <h3>{t('landing.verifiableByDesign')}</h3>
+                <p>{t('landing.batchLevelEvidenceHistoricalBacktestingAndAnAppendOnly')}</p>
               </motion.div>
               <motion.div {...reveal(0.24)}>
                 <BrainCircuit />
-                <h3>Resilient intelligence</h3>
-                <p>
-                  Server-side Gemini explanations with a deterministic fallback. Core analytics stay
-                  available.
-                </p>
+                <h3>{t('landing.resilientIntelligence')}</h3>
+                <p>{t('landing.serverSideGeminiExplanationsWithADeterministicFallbackCore')}</p>
               </motion.div>
             </div>
             <motion.div className="tech-line" {...reveal(0.28, 12)}>
-              NEXT.JS <span>·</span> POSTGRESQL <span>·</span> FIREBASE <span>·</span> GEMINI{' '}
-              <span>·</span> DRIZZLE
+              {t('landing.nextJs')} <span>Â·</span> {t('landing.postgresql')} <span>Â·</span>{' '}
+              {t('landing.firebase')} <span>Â·</span> {t('landing.gemini')} <span>Â·</span>{' '}
+              {t('landing.drizzle')}
             </motion.div>
           </section>
           <motion.section
@@ -575,18 +604,20 @@ export function Landing({ data }: { data: WorkspacePayload }) {
             transition={{ duration: 0.6, ease: EASE }}
           >
             <div>
-              <span className="eyebrow">PREDICT SHORTAGES. PREVENT WASTE. PROTECT LIVES.</span>
+              <span className="eyebrow">
+                {t('landing.predictShortagesPreventWasteProtectLives')}
+              </span>
               <h2>
-                A more prepared network
+                {t('landing.aMorePreparedNetwork')}
                 <br />
-                starts with a clearer view.
+                {t('landing.startsWithAClearerView')}
               </h2>
             </div>
             <div>
               <Link href="/demo" className="btn btn-dark">
-                Explore the simulated workspace <ArrowUpRight size={17} />
+                {t('landing.exploreTheSimulatedWorkspace')} <ArrowUpRight size={17} />
               </Link>
-              <p>No account needed. Clearly labeled synthetic data.</p>
+              <p>{t('landing.noAccountNeededClearlyLabeledSyntheticData')}</p>
             </div>
           </motion.section>
         </main>
@@ -594,26 +625,27 @@ export function Landing({ data }: { data: WorkspacePayload }) {
           <div>
             <Brand />
             <p>
-              Healthcare supply intelligence,
+              {t('landing.healthcareSupplyIntelligence2')}
               <br />
-              with evidence behind every decision.
+              {t('landing.withEvidenceBehindEveryDecision')}
             </p>
           </div>
           <div>
-            <a href="#platform">Platform</a>
-            <Link href="/demo">Read-only demo</Link>
-            <Link href="/lab">Browser rehearsal</Link>
-            <Link href="/login">Sign in</Link>
+            <a href="#platform">{t('landing.platform')}</a>
+            <Link href="/demo">{t('landing.readOnlyDemo')}</Link>
+            <Link href="/lab">{t('landing.browserRehearsal')}</Link>
+            <Link href="/login">{t('landing.signIn')}</Link>
           </div>
           <div className="footer-note">
-            Supply-chain decision support only.
+            {t('landing.supplyChainDecisionSupportOnly')}
             <br />
-            No patient data. No clinical advice.
+            {t('landing.noPatientDataNoClinicalAdvice')}
             <br />
-            All displayed operational data is simulated.
+            {t('landing.allDisplayedOperationalDataIsSimulated')}
           </div>
           <div className="footer-bottom">
-            © 2026 MedBridge AI<span>Built for a better balance.</span>
+            {t('landing.2026MedbridgeAi')}
+            <span>{t('landing.builtForABetterBalance')}</span>
           </div>
         </motion.footer>
       </div>

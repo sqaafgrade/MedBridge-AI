@@ -31,6 +31,7 @@ import { expiryIntelligence } from '@/lib/compute/expiry';
 import { redistribute } from '@/lib/compute/redistribution';
 import { procurement } from '@/lib/compute/procurement';
 import { explain } from '@/lib/ai/explain';
+import { languages } from '@/lib/i18n/config';
 import * as s from '@/db/schema';
 export const runtime = 'nodejs';
 const pathOf = (req: NextRequest) => req.nextUrl.pathname.replace(/^\/api\//, '');
@@ -58,7 +59,11 @@ export const GET = api(async (req) => {
       'memory',
     );
     const q = z
-      .object({ facility: z.string().max(100), medicine: z.string().max(100) })
+      .object({
+        facility: z.string().max(100),
+        medicine: z.string().max(100),
+        language: z.enum(languages.map((language) => language.code)).default('en'),
+      })
       .strict()
       .parse(Object.fromEntries(req.nextUrl.searchParams));
     const data = await publicDemo();
@@ -67,7 +72,12 @@ export const GET = api(async (req) => {
       !data.network.medicines.some((m) => m.id === q.medicine)
     )
       throw new AppError('NOT_FOUND', 'Evidence scope not found.', 404);
-    return explain(data.network, forecastPair(data.network, q.facility, q.medicine));
+    return explain(
+      data.network,
+      forecastPair(data.network, q.facility, q.medicine),
+      undefined,
+      q.language,
+    );
   }
   const actor = await requireActor();
   await rateLimit('read:' + actor.uid, 120);
@@ -154,14 +164,20 @@ export const POST = api(async (req) => {
     const n = await loadActorNetwork(actor);
     const b = await jsonBody(
       req,
-      z.object({ facilityId: z.string().max(100), medicineId: z.string().max(100) }).strict(),
+      z
+        .object({
+          facilityId: z.string().max(100),
+          medicineId: z.string().max(100),
+          language: z.enum(languages.map((language) => language.code)).default('en'),
+        })
+        .strict(),
     );
     if (
       !n.facilities.some((f) => f.id === b.facilityId) ||
       !n.medicines.some((m) => m.id === b.medicineId)
     )
       throw forbidden();
-    return explain(n, forecastPair(n, b.facilityId, b.medicineId));
+    return explain(n, forecastPair(n, b.facilityId, b.medicineId), undefined, b.language);
   }
   if (path === 'inventory/import/preview') {
     const n = await loadActorNetwork(actor);

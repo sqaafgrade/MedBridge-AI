@@ -113,7 +113,7 @@ test('scenario controls, CSV validation and deterministic explanation', async ({
     page.getByText('Deterministic rehearsal · current inventory', { exact: true }),
   ).toBeVisible({ timeout: 30000 });
 });
-test('unauthorized APIs, public write isolation, CSRF and missing-configuration sign in', async ({
+test('unauthorized APIs, public write isolation, CSRF and offline sign in', async ({
   page,
   request,
 }) => {
@@ -125,8 +125,12 @@ test('unauthorized APIs, public write isolation, CSRF and missing-configuration 
   expect((await request.post('/api/proposals', { data: {} })).status()).toBe(403);
   await page.goto('/workspace');
   await expect(page).toHaveURL(/\/login/);
+  await expect(
+    page.getByRole('button', { name: 'Continue with Google', exact: true }),
+  ).toBeEnabled();
+  await page.context().setOffline(true);
   await page.getByRole('button', { name: 'Continue with Google', exact: true }).click();
-  await expect(page.locator('.feedback[role=alert]')).toContainText('not configured');
+  await expect(page.locator('.feedback[role=alert]')).toContainText('offline');
 });
 for (const width of [360, 390, 768, 1024, 1440, 1920])
   test(`responsive layouts, keyboard and reduced motion at ${width}px`, async ({ page }) => {

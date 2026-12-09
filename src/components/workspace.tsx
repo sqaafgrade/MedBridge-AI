@@ -1,5 +1,7 @@
 'use client';
-import { useState, useEffect, useRef, type ReactNode } from 'react';
+import { LanguageSwitcher } from './language-switcher';
+import { useLocale } from '@/components/locale-provider';
+import { useState, useEffect, useEffectEvent, useRef, type ReactNode } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
@@ -48,12 +50,11 @@ import { motion, MotionConfig, useReducedMotion } from 'motion/react';
 import { Actor, Batch, Network, DEFAULTS, sum } from '@/lib/domain';
 import type { WorkspacePayload } from '@/lib/compute/payload';
 import { computeInBrowser } from '@/lib/compute/browser';
-import { decisionBrief } from '@/lib/compute/decision';
+import { localizedDecisionBrief } from '@/lib/i18n/decision';
 import { Forecast } from '@/lib/compute/stockout';
 import { Candidate } from '@/lib/compute/redistribution';
 import type { TransferCommand } from '@/lib/services/transfers';
 import { type whatIf, type Scenario, scenarioSchema } from '@/lib/compute/simulation';
-import { date, number, money } from '@/lib/format';
 import { Brand } from './brand';
 import { Button } from './ui/button';
 import { Modal } from './ui/dialog';
@@ -64,68 +65,6 @@ const FacilityMap = dynamic(() => import('./facility-map'), {
   ssr: false,
   loading: () => <div className="skeleton map-skeleton" />,
 });
-const navigation = [
-  { key: 'overview', label: 'Network overview', icon: LayoutDashboard },
-  { key: 'risks', label: 'Stockout intelligence', icon: Activity },
-  { key: 'expiry', label: 'Expiry intelligence', icon: Clock3 },
-  { key: 'redistribution', label: 'Smart redistribution', icon: ArrowDownUp },
-  { key: 'procurement', label: 'Procurement planning', icon: Boxes },
-  { key: 'intelligence', label: 'AI decision center', icon: BrainCircuit },
-  { key: 'facilities', label: 'Facility network', icon: Hospital },
-  { key: 'inventory', label: 'Medicine inventory', icon: PackageCheck },
-  { key: 'transfers', label: 'Transfer proposals', icon: Truck },
-  { key: 'simulator', label: 'What-if simulator', icon: FlaskConical },
-  { key: 'reports', label: 'Reports & analytics', icon: BarChart3 },
-  { key: 'notifications', label: 'Notifications', icon: Bell },
-  { key: 'audit', label: 'Audit history', icon: FileClock },
-  { key: 'settings', label: 'Settings & profile', icon: Settings },
-];
-const titles: Record<string, [string, string]> = {
-  overview: ['Network intelligence', 'A clearer view of supply. A head start on what matters.'],
-  risks: [
-    'Predictive stockout intelligence',
-    'Review projected supply gaps, forecast evidence and replenishment timelines.',
-  ],
-  expiry: ['Medicine expiry intelligence', 'Find value at risk with batch-level FEFO simulation.'],
-  redistribution: [
-    'A better balance, across the network',
-    'Feasible allocations ranked by shortage reduction, expiry prevention and cost.',
-  ],
-  procurement: [
-    'Intelligent procurement planning',
-    'Buy for residual need, within real supply and budget constraints.',
-  ],
-  intelligence: [
-    'AI decision intelligence',
-    'Computed facts first. Evidence-grounded explanations second.',
-  ],
-  facilities: [
-    'Your healthcare network',
-    'Fictional facilities, storage constraints and simulated transportation routes.',
-  ],
-  inventory: ['Medicine inventory', 'Batch-level visibility, commitments and usable supply.'],
-  transfers: [
-    'Transfer proposal management',
-    'Human authorization at every stage. All actions remain simulated.',
-  ],
-  simulator: [
-    'What if conditions change?',
-    'Explore disruption without changing operational inventory.',
-  ],
-  reports: [
-    'Evidence of potential impact',
-    'Compare modeled outcomes using one clock, dataset and demand model.',
-  ],
-  notifications: [
-    'Your attention, where it matters',
-    'Inventory signals and actionable facility updates.',
-  ],
-  audit: ['Decision history, preserved', 'Who acted, what changed, and the evidence behind it.'],
-  settings: [
-    'Workspace settings',
-    'Your profile, authorization, display preferences and simulation controls.',
-  ],
-};
 export function Workspace({
   initial,
   mode,
@@ -137,6 +76,79 @@ export function Workspace({
   initialSection?: string;
   actor?: Actor;
 }) {
+  const { t, display, language, locale, number, money, date } = useLocale();
+
+  const navigation = [
+    { key: 'overview', label: t('workspace.networkOverview'), icon: LayoutDashboard },
+    { key: 'risks', label: t('landing.stockoutIntelligence'), icon: Activity },
+    { key: 'expiry', label: t('landing.expiryIntelligence'), icon: Clock3 },
+    { key: 'redistribution', label: t('landing.smartRedistribution'), icon: ArrowDownUp },
+    { key: 'procurement', label: t('landing.procurementPlanning'), icon: Boxes },
+    { key: 'intelligence', label: t('workspace.aiDecisionCenter'), icon: BrainCircuit },
+    { key: 'facilities', label: t('workspace.facilityNetwork'), icon: Hospital },
+    { key: 'inventory', label: t('workspace.medicineInventory'), icon: PackageCheck },
+    { key: 'transfers', label: t('workspace.transferProposals'), icon: Truck },
+    { key: 'simulator', label: t('workspace.whatIfSimulator'), icon: FlaskConical },
+    { key: 'reports', label: t('workspace.reportsAnalytics'), icon: BarChart3 },
+    { key: 'notifications', label: t('workspace.notifications'), icon: Bell },
+    { key: 'audit', label: t('workspace.auditHistory'), icon: FileClock },
+    { key: 'settings', label: t('workspace.settingsProfile'), icon: Settings },
+  ];
+  const titles: Record<string, [string, string]> = {
+    overview: [t('workspace.networkIntelligence'), t('workspace.aClearerViewOfSupplyAHeadStartOn')],
+    risks: [
+      t('workspace.predictiveStockoutIntelligence'),
+      t('workspace.reviewProjectedSupplyGapsForecastEvidenceAndReplenishmentTimelines'),
+    ],
+    expiry: [
+      t('workspace.medicineExpiryIntelligence'),
+      t('workspace.findValueAtRiskWithBatchLevelFefoSimulation'),
+    ],
+    redistribution: [
+      t('workspace.aBetterBalanceAcrossTheNetwork'),
+      t('workspace.feasibleAllocationsRankedByShortageReductionExpiryPreventionAnd'),
+    ],
+    procurement: [
+      t('workspace.intelligentProcurementPlanning'),
+      t('workspace.buyForResidualNeedWithinRealSupplyAndBudget'),
+    ],
+    intelligence: [
+      t('landing.aiDecisionIntelligence'),
+      t('workspace.computedFactsFirstEvidenceGroundedExplanationsSecond'),
+    ],
+    facilities: [
+      t('workspace.yourHealthcareNetwork'),
+      t('workspace.fictionalFacilitiesStorageConstraintsAndSimulatedTransportationRoutes'),
+    ],
+    inventory: [
+      t('workspace.medicineInventory'),
+      t('workspace.batchLevelVisibilityCommitmentsAndUsableSupply'),
+    ],
+    transfers: [
+      t('workspace.transferProposalManagement'),
+      t('workspace.humanAuthorizationAtEveryStageAllActionsRemainSimulated'),
+    ],
+    simulator: [
+      t('workspace.whatIfConditionsChange'),
+      t('workspace.exploreDisruptionWithoutChangingOperationalInventory'),
+    ],
+    reports: [
+      t('workspace.evidenceOfPotentialImpact'),
+      t('workspace.compareModeledOutcomesUsingOneClockDatasetAndDemand'),
+    ],
+    notifications: [
+      t('workspace.yourAttentionWhereItMatters'),
+      t('workspace.inventorySignalsAndActionableFacilityUpdates'),
+    ],
+    audit: [
+      t('workspace.decisionHistoryPreserved'),
+      t('workspace.whoActedWhatChangedAndTheEvidenceBehindIt'),
+    ],
+    settings: [
+      t('workspace.workspaceSettings'),
+      t('workspace.yourProfileAuthorizationDisplayPreferencesAndSimulationControls'),
+    ],
+  };
   const [data, setData] = useState(initial),
     [section, setSection] = useState(titles[initialSection] ? initialSection : 'overview'),
     [facility, setFacility] = useState('all'),
@@ -180,7 +192,7 @@ export function Workspace({
       tenantId: n.tenantId,
       role: 'coordinator',
       facilityIds: [],
-      displayName: 'Simulated coordinator',
+      displayName: t('workspace.simulatedCoordinator'),
       email: 'coordinator@example.invalid',
     },
     donor: {
@@ -188,7 +200,7 @@ export function Workspace({
       tenantId: n.tenantId,
       role: 'manager',
       facilityIds: [n.proposals[0]?.donor || 'fac-b'],
-      displayName: 'Simulated donor manager',
+      displayName: t('workspace.simulatedDonorManager'),
       email: 'donor@example.invalid',
     },
     receiver: {
@@ -196,7 +208,7 @@ export function Workspace({
       tenantId: n.tenantId,
       role: 'manager',
       facilityIds: [n.proposals[0]?.receiver || 'fac-a'],
-      displayName: 'Simulated receiver manager',
+      displayName: t('workspace.simulatedReceiverManager'),
       email: 'receiver@example.invalid',
     },
   };
@@ -289,7 +301,7 @@ export function Workspace({
   }
   async function reload() {
     if (mode === 'lab') {
-      notify('Browser rehearsal is isolated. Reset it in Settings to reload the original fixture.');
+      notify(t('workspace.browserRehearsalIsIsolatedResetItInSettingsTo'));
       return;
     }
     setBusy(true);
@@ -298,9 +310,9 @@ export function Workspace({
       const result = await response.json();
       if (!response.ok) throw Error(result.message);
       setData(result);
-      notify('Intelligence refreshed from source records.');
+      notify(t('workspace.intelligenceRefreshedFromSourceRecords'));
     } catch (e) {
-      notify(e instanceof Error ? e.message : 'Refresh failed.', true);
+      notify(e instanceof Error ? e.message : t('workspace.refreshFailed'), true);
     } finally {
       setBusy(false);
     }
@@ -331,59 +343,79 @@ export function Workspace({
           });
         }
         const response = await fetch('/api/workspace');
-        if (!response.ok) throw Error('Action saved but refresh failed; retry refresh.');
+        if (!response.ok) throw Error(t('workspace.actionSavedButRefreshFailedRetryRefresh'));
         setData(await response.json());
-      } else
-        throw Error(
-          'The public demo is read-only. Open the browser rehearsal to simulate actions.',
-        );
+      } else throw Error(t('workspace.thePublicDemoIsReadOnlyOpenTheBrowser'));
       setCandidate(null);
       notify(
-        `Simulated ${command.type === 'create' ? 'proposal submitted' : command.type + ' completed'}. Inventory and audit recalculated.`,
+        t('workspace.simulatedV0InventoryAndAuditRecalculated', {
+          v0: display(
+            command.type === 'create' ? 'proposal submitted' : command.type + ' completed',
+          ),
+        }),
       );
     } catch (e) {
-      notify(e instanceof Error ? e.message : 'Action failed.', true);
+      notify(e instanceof Error ? e.message : t('workspace.actionFailed'), true);
     } finally {
       setBusy(false);
     }
   }
+  const explanationActive = useRef(false);
+  const explanationGeneration = useRef(0);
   async function explainRisk() {
+    explanationActive.current = true;
+    const generation = ++explanationGeneration.current;
+    const acceptExplanation = (value: Record<string, unknown>) => {
+      if (generation === explanationGeneration.current) setExplanation(value);
+    };
     setBusy(true);
     setExplanation(null);
     try {
       const r = baseline.risks.find((r) => r.id === aiPair) || risks[0];
-      if (!r) throw Error('Select a facility and medicine with inventory evidence.');
+      if (!r) throw Error(t('workspace.selectAFacilityAndMedicineWithInventoryEvidence'));
       if (mode === 'lab') {
         const digest = await crypto.subtle.digest(
           'SHA-256',
           new TextEncoder().encode(JSON.stringify({ revision: n.revision, r })),
         );
-        setExplanation({
-          ...decisionBrief(n, r),
+        acceptExplanation({
+          ...localizedDecisionBrief(n, r, language),
           source: 'browser',
           evidenceHash: Array.from(new Uint8Array(digest))
             .map((x) => x.toString(16).padStart(2, '0'))
             .join(''),
         });
       } else if (mode === 'operational') {
-        setExplanation(
-          await request('ai/explain', { facilityId: r.facilityId, medicineId: r.medicineId }),
+        acceptExplanation(
+          await request('ai/explain', {
+            facilityId: r.facilityId,
+            medicineId: r.medicineId,
+            language,
+          }),
         );
       } else {
         const response = await fetch(
-          `/api/demo-explanation?facility=${encodeURIComponent(r.facilityId)}&medicine=${encodeURIComponent(r.medicineId)}`,
+          `/api/demo-explanation?facility=${encodeURIComponent(r.facilityId)}&medicine=${encodeURIComponent(r.medicineId)}&language=${language}`,
         );
         if (!response.ok)
-          throw Error('Explanation service unavailable. Review the canonical evidence below.');
-        setExplanation(await response.json());
+          throw Error(t('workspace.explanationServiceUnavailableReviewTheCanonicalEvidenceBelow'));
+        acceptExplanation(await response.json());
       }
     } catch (e) {
-      notify(e instanceof Error ? e.message : 'Explanation unavailable.', true);
+      if (generation === explanationGeneration.current)
+        notify(e instanceof Error ? e.message : t('workspace.explanationUnavailable'), true);
     } finally {
-      setBusy(false);
+      if (generation === explanationGeneration.current) setBusy(false);
     }
   }
+  const refreshExplanationLanguage = useEffectEvent(() => {
+    if (explanationActive.current) void explainRisk();
+  });
+  useEffect(() => {
+    refreshExplanationLanguage();
+  }, [language]);
   function exportCsv(kind: string, rows: Record<string, unknown>[]) {
+    const localizedReport = kind !== 'inventory';
     const keys = Object.keys(rows[0] || {});
     const escape = (v: unknown) =>
       '"' +
@@ -391,26 +423,40 @@ export function Workspace({
       String(v ?? '').replace(/"/g, '""') +
       '"';
     const text = [
-      keys.map(escape).join(','),
-      ...rows.map((r) => keys.map((k) => escape(r[k])).join(',')),
+      keys.map((key) => escape(localizedReport ? display(key) : key)).join(','),
+      ...rows.map((r) =>
+        keys
+          .map((k) =>
+            escape(
+              localizedReport && ['risk', 'status', 'action', 'scenario'].includes(k)
+                ? display(String(r[k] ?? ''))
+                : r[k],
+            ),
+          )
+          .join(','),
+      ),
     ].join('\r\n');
-    const url = URL.createObjectURL(new Blob([text], { type: 'text/csv;charset=utf-8' }));
+    const url = URL.createObjectURL(new Blob(['\uFEFF', text], { type: 'text/csv;charset=utf-8' }));
     const a = document.createElement('a');
     a.href = url;
     a.download = `medbridge-${kind}-SIMULATED-${n.asOf}.csv`;
     a.click();
     URL.revokeObjectURL(url);
-    notify('Synthetic data exported.');
+    notify(t('workspace.syntheticDataExported'));
   }
   function table(headers: string[], rows: ReactNode[][]) {
     return (
-      <div className="table-scroll responsive-records" tabIndex={0} aria-label="Records table">
+      <div
+        className="table-scroll responsive-records"
+        tabIndex={0}
+        aria-label={t('workspace.recordsTable')}
+      >
         <table role="table">
           <thead>
             <tr role="row">
               {headers.map((h) => (
                 <th key={h} scope="col" role="columnheader">
-                  {h || <span className="sr-only">Actions</span>}
+                  {h || <span className="sr-only">{t('workspace.actions')}</span>}
                 </th>
               ))}
             </tr>
@@ -420,7 +466,7 @@ export function Workspace({
               <tr key={i} role="row">
                 {cells.map((c, j) => (
                   <td key={j} role="cell" data-label={headers[j] || 'Actions'}>
-                    {c}
+                    {typeof c === 'string' ? display(c) : c}
                   </td>
                 ))}
               </tr>
@@ -429,8 +475,8 @@ export function Workspace({
         </table>
         {rows.length === 0 && (
           <Empty
-            title="No matching records"
-            text="Adjust the facility or search filters to see available data."
+            title={t('workspace.noMatchingRecords')}
+            text={t('workspace.adjustTheFacilityOrSearchFiltersToSeeAvailable')}
           />
         )}
       </div>
@@ -440,13 +486,13 @@ export function Workspace({
     return (
       <div className="pagination">
         <span>
-          Showing {total ? Math.min((page - 1) * 10 + 1, total) : 0}–{Math.min(page * 10, total)} of{' '}
-          {total}
+          {t('workspace.showing')} {total ? Math.min((page - 1) * 10 + 1, total) : 0}–
+          {Math.min(page * 10, total)} {t('workspace.of')} {total}
         </span>
         <div>
           <button
             className="icon-button"
-            aria-label="Previous page"
+            aria-label={t('workspace.previousPage')}
             disabled={page <= 1}
             onClick={() => setPage(page - 1)}
           >
@@ -457,7 +503,7 @@ export function Workspace({
           </span>
           <button
             className="icon-button"
-            aria-label="Next page"
+            aria-label={t('workspace.nextPage')}
             disabled={page * 10 >= total}
             onClick={() => setPage(page + 1)}
           >
@@ -497,7 +543,7 @@ export function Workspace({
         !row.lot
       )
         throw Error(
-          'Enter valid nonnegative whole quantities; committed inventory must remain reserved.',
+          t('workspace.enterValidNonnegativeWholeQuantitiesCommittedInventoryMustRemain'),
         );
       if (mode === 'lab') {
         const changed = { ...row, tenantId: n.tenantId, reserved: batchEdit.reserved };
@@ -525,9 +571,9 @@ export function Workspace({
         setData(await response.json());
       }
       setBatchEdit(null);
-      notify('Batch saved and intelligence recalculated.');
+      notify(t('workspace.batchSavedAndIntelligenceRecalculated'));
     } catch (e) {
-      notify(e instanceof Error ? e.message : 'Save failed.', true);
+      notify(e instanceof Error ? e.message : t('workspace.saveFailed'), true);
     } finally {
       setBusy(false);
     }
@@ -543,7 +589,7 @@ export function Workspace({
         >[];
         const errors: { row: number; message: string }[] = [];
         const valid: Batch[] = [];
-        if (rows.length > 500) throw Error('Maximum 500 rows.');
+        if (rows.length > 500) throw Error(t('workspace.maximum500Rows'));
         for (const [i, r] of rows.entries()) {
           const onHand = Number(r.onHand),
             unitCost = Number(r.unitCost);
@@ -559,7 +605,7 @@ export function Workspace({
             unitCost < 0 ||
             !['usable', 'quarantined'].includes(r.status)
           ) {
-            errors.push({ row: i + 2, message: 'Invalid field or unknown facility/SKU.' });
+            errors.push({ row: i + 2, message: t('workspace.invalidFieldOrUnknownFacilitySku') });
             continue;
           }
           valid.push({
@@ -578,7 +624,7 @@ export function Workspace({
         setPreview({ rows: valid, errors, revision: n.revision });
       } else setPreview(await request('inventory/import/preview', { csv }));
     } catch (e) {
-      notify(e instanceof Error ? e.message : 'Preview failed.', true);
+      notify(e instanceof Error ? e.message : t('workspace.previewFailed'), true);
     } finally {
       setBusy(false);
     }
@@ -588,9 +634,10 @@ export function Workspace({
     setBusy(true);
     try {
       if (mode === 'lab') {
-        if (preview.revision !== n.revision) throw Error('Inventory changed. Preview again.');
+        if (preview.revision !== n.revision)
+          throw Error(t('workspace.inventoryChangedPreviewAgain'));
         const ids = new Set(preview.rows.map((b) => b.id));
-        if (ids.size !== preview.rows.length) throw Error('Duplicate batch IDs.');
+        if (ids.size !== preview.rows.length) throw Error(t('workspace.duplicateBatchIds'));
         for (const b of preview.rows) {
           const old = n.batches.find((x) => x.id === b.id);
           if (
@@ -600,7 +647,7 @@ export function Workspace({
               old.medicineId !== b.medicineId ||
               old.lot !== b.lot)
           )
-            throw Error('Committed inventory or batch identity cannot be overwritten.');
+            throw Error(t('workspace.committedInventoryOrBatchIdentityCannotBeOverwritten'));
         }
         setData(
           await computeInBrowser('payload', {
@@ -631,9 +678,9 @@ export function Workspace({
       }
       setImportOpen(false);
       setPreview(null);
-      notify('Validated CSV committed.');
+      notify(t('workspace.validatedCsvCommitted'));
     } catch (e) {
-      notify(e instanceof Error ? e.message : 'Import failed.', true);
+      notify(e instanceof Error ? e.message : t('workspace.importFailed'), true);
     } finally {
       setBusy(false);
     }
@@ -649,7 +696,7 @@ export function Workspace({
     <MotionConfig reducedMotion="user">
       <div className={'workspace theme-' + theme + (collapsed ? ' sidebar-collapsed' : '')}>
         <a className="skip-link" href="#workspace-main">
-          Skip to main content
+          {t('workspace.skipToMainContent')}
         </a>
         <aside className="sidebar" id="workspace-sidebar">
           <div className="sidebar-brand">
@@ -660,17 +707,17 @@ export function Workspace({
               <Hospital size={17} />
             </span>
             <div>
-              <strong>Western Region</strong>
-              <span>Healthcare network</span>
+              <strong>{t('workspace.westernRegion')}</strong>
+              <span>{t('workspace.healthcareNetwork')}</span>
             </div>
             <ChevronDown size={15} />
           </div>
-          <span className="nav-label">INTELLIGENCE</span>
-          <nav aria-label="Workspace navigation">
+          <span className="nav-label">{t('workspace.intelligence')}</span>
+          <nav aria-label={t('workspace.workspaceNavigation')}>
             {navigation.map(({ key, label, icon: Icon }, i) => (
               <div key={key}>
-                {i === 6 && <span className="nav-label">OPERATIONS</span>}
-                {i === 11 && <span className="nav-label">WORKSPACE</span>}
+                {i === 6 && <span className="nav-label">{t('workspace.operations')}</span>}
+                {i === 11 && <span className="nav-label">{t('workspace.workspace')}</span>}
                 <button
                   className={'nav-item ' + (section === key ? 'active' : '')}
                   onClick={() => nav(key)}
@@ -689,8 +736,8 @@ export function Workspace({
           <div className="sidebar-bottom">
             <ShieldCheck size={18} />
             <div>
-              <strong>Evidence, before action.</strong>
-              <span>Every recommendation is traceable.</span>
+              <strong>{t('workspace.evidenceBeforeAction')}</strong>
+              <span>{t('workspace.everyRecommendationIsTraceable')}</span>
             </div>
           </div>
           <button className="sidebar-profile" onClick={() => nav('settings')}>
@@ -698,12 +745,14 @@ export function Workspace({
               {mode === 'operational' ? actor.displayName.slice(0, 1) : 'D'}
             </span>
             <div>
-              <strong>{mode === 'operational' ? actor.displayName : 'Demo workspace'}</strong>
+              <strong>
+                {mode === 'operational' ? actor.displayName : t('workspace.demoWorkspace')}
+              </strong>
               <span>
                 {mode === 'demo'
-                  ? 'Read-only access'
+                  ? t('workspace.readOnlyAccess')
                   : mode === 'lab'
-                    ? 'Isolated browser rehearsal'
+                    ? t('workspace.isolatedBrowserRehearsal')
                     : actor.role}
               </span>
             </div>
@@ -715,7 +764,9 @@ export function Workspace({
             <div className="breadcrumbs">
               <button
                 className="icon-button sidebar-collapse"
-                aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+                aria-label={
+                  collapsed ? t('workspace.expandSidebar') : t('workspace.collapseSidebar')
+                }
                 aria-expanded={!collapsed}
                 aria-controls="workspace-sidebar"
                 onClick={() => setCollapsed(!collapsed)}
@@ -724,29 +775,30 @@ export function Workspace({
               </button>
               <button
                 className="icon-button sidebar-menu"
-                aria-label="Open navigation"
+                aria-label={t('workspace.openNavigation')}
                 onClick={() => setMobileMenu(true)}
               >
                 <Menu size={21} />
               </button>
-              <span>Workspace</span>
+              <span>{t('workspace.workspace2')}</span>
               <ChevronRight size={13} />
               <strong>{navigation.find((x) => x.key === section)?.label}</strong>
             </div>
             <div className="topbar-actions">
+              <LanguageSwitcher />
               <button
                 className="workspace-search"
                 onClick={() => setSearchOpen(true)}
-                aria-label="Search workspace"
+                aria-label={t('workspace.searchWorkspace')}
               >
                 <Search size={17} />
-                <span>Search workspace…</span>
+                <span>{t('workspace.searchWorkspace2')}</span>
                 <kbd>⌕</kbd>
               </button>
               <span className="top-date">{date(n.asOf)}</span>
               <button
                 className="icon-button"
-                aria-label="Toggle color theme"
+                aria-label={t('workspace.toggleColorTheme')}
                 aria-pressed={theme === 'dark'}
                 onClick={() => changeTheme(theme === 'dark' ? 'light' : 'dark')}
               >
@@ -754,7 +806,7 @@ export function Workspace({
               </button>
               <button
                 className="icon-button notification-button"
-                aria-label="Open notifications"
+                aria-label={t('workspace.openNotifications')}
                 onClick={() => nav('notifications')}
               >
                 <Bell size={18} />
@@ -762,7 +814,7 @@ export function Workspace({
               </button>
               <button
                 className="avatar small"
-                aria-label="Open profile"
+                aria-label={t('workspace.openProfile')}
                 onClick={() => nav('settings')}
               >
                 {mode === 'operational' ? actor.displayName.slice(0, 1) : 'D'}
@@ -774,29 +826,29 @@ export function Workspace({
               <FlaskConical size={15} />
               <strong>
                 {mode === 'lab'
-                  ? 'BROWSER REHEARSAL'
+                  ? t('workspace.browserRehearsal')
                   : mode === 'demo'
-                    ? 'SIMULATED WORKSPACE'
-                    : 'SIMULATED OPERATIONS'}
+                    ? t('workspace.simulatedWorkspace')
+                    : t('workspace.simulatedOperations')}
               </strong>
               <span className="simulation-description">
                 {mode === 'demo'
-                  ? 'Synthetic data · read-only · no real-world actions'
+                  ? t('workspace.syntheticDataReadOnlyNoRealWorldActions')
                   : mode === 'lab'
-                    ? 'Disposable synthetic state · simulated actors · no operational access'
-                    : 'All supply-chain actions are simulated'}
+                    ? t('workspace.disposableSyntheticStateSimulatedActorsNoOperationalAccess')
+                    : t('workspace.allSupplyChainActionsAreSimulated')}
               </span>
             </span>
             {mode === 'demo' ? (
               <Link href="/lab">
-                Try the full workflow <ChevronRight size={14} />
+                {t('workspace.tryTheFullWorkflow')} <ChevronRight size={14} />
               </Link>
             ) : mode === 'lab' ? (
               <Link href="/demo">
-                Read-only demo <ChevronRight size={14} />
+                {t('landing.readOnlyDemo')} <ChevronRight size={14} />
               </Link>
             ) : (
-              <span>Human approval required</span>
+              <span>{t('workspace.humanApprovalRequired')}</span>
             )}
           </div>
           <main id="workspace-main" className="workspace-main" tabIndex={-1}>
@@ -804,10 +856,10 @@ export function Workspace({
               <div>
                 <div className="page-overline">
                   {section === 'overview'
-                    ? 'NETWORK INTELLIGENCE OVERVIEW'
+                    ? t('workspace.networkIntelligenceOverview')
                     : section === 'simulator'
-                      ? 'COUNTERFACTUAL PLANNING'
-                      : 'MEDBRIDGE INTELLIGENCE'}
+                      ? t('workspace.counterfactualPlanning')
+                      : t('workspace.medbridgeIntelligence')}
                 </div>
                 <h1>{heading[0]}</h1>
                 <p>{heading[1]}</p>
@@ -818,23 +870,23 @@ export function Workspace({
                   variant="secondary"
                   onClick={() => setFiltersOpen(true)}
                 >
-                  <SlidersHorizontal size={16} /> Filters
+                  <SlidersHorizontal size={16} /> {t('workspace.filters')}
                   {facility !== 'all' && <span className="filter-count">1</span>}
                 </Button>
                 <label className="facility-filter">
                   <Hospital size={16} />
                   <select
-                    aria-label="Filter by facility"
+                    aria-label={t('workspace.filterByFacility')}
                     value={facility}
                     onChange={(e) => {
                       setFacility(e.target.value);
                       setPage(1);
                     }}
                   >
-                    <option value="all">All facilities</option>
+                    <option value="all">{t('workspace.allFacilities')}</option>
                     {n.facilities.map((f) => (
                       <option key={f.id} value={f.id}>
-                        Facility {f.code}
+                        {t('workspace.facility')} {f.code}
                       </option>
                     ))}
                   </select>
@@ -843,10 +895,10 @@ export function Workspace({
                   variant="secondary"
                   disabled={busy}
                   onClick={reload}
-                  aria-label="Refresh intelligence"
+                  aria-label={t('workspace.refreshIntelligence')}
                 >
                   <RefreshCw size={16} className={busy ? 'spin' : ''} />
-                  <span className="refresh-label">Refresh</span>
+                  <span className="refresh-label">{t('workspace.refresh')}</span>
                 </Button>
               </div>
             </div>
@@ -856,9 +908,9 @@ export function Workspace({
                 role={feedback.error ? 'alert' : 'status'}
               >
                 {feedback.error ? <AlertTriangle size={18} /> : <CheckCircle2 size={18} />}
-                <span>{feedback.message}</span>
+                <span>{display(feedback.message)}</span>
                 <button
-                  aria-label="Dismiss message"
+                  aria-label={t('workspace.dismissMessage')}
                   className="icon-button"
                   onClick={() => setFeedback(null)}
                 >
@@ -869,19 +921,19 @@ export function Workspace({
             {mode === 'lab' && (
               <div className="actor-bar">
                 <span>
-                  <ShieldCheck size={17} /> Simulated actor
+                  <ShieldCheck size={17} /> {t('workspace.simulatedActor')}
                 </span>
                 <select
-                  aria-label="Simulated actor"
+                  aria-label={t('workspace.simulatedActor')}
                   value={actorKey}
                   onChange={(e) => setActorKey(e.target.value)}
                 >
-                  <option value="coordinator">Network coordinator</option>
-                  <option value="donor">Donor facility manager</option>
-                  <option value="receiver">Receiver facility manager</option>
+                  <option value="coordinator">{t('workspace.networkCoordinator')}</option>
+                  <option value="donor">{t('workspace.donorFacilityManager')}</option>
+                  <option value="receiver">{t('workspace.receiverFacilityManager')}</option>
                 </select>
                 <small>
-                  Browser role-play only. Production uses Firebase identities and facility scope.
+                  {t('workspace.browserRolePlayOnlyProductionUsesFirebaseIdentitiesAnd')}
                 </small>
               </div>
             )}
@@ -896,45 +948,52 @@ export function Workspace({
                 <>
                   <div className="metrics-row">
                     <Metric
-                      label="Critical supply risks"
+                      label={t('workspace.criticalSupplyRisks')}
                       value={number(viewedRisks.filter((r) => r.risk === 'critical').length)}
                       icon={<Activity />}
                       color="rose"
-                      sub="Within replenishment lead time"
+                      sub={t('workspace.withinReplenishmentLeadTime')}
                       onClick={() => {
                         nav('risks');
                         setRiskFilter('critical');
                       }}
                     />
                     <Metric
-                      label="Projected stockout pairs"
+                      label={t('workspace.projectedStockoutPairs')}
                       value={number(viewedRisks.filter((r) => (r.shortage || 0) > 0).length)}
                       icon={<Boxes />}
                       color="amber"
-                      sub="Across the next 30 days"
+                      sub={t('workspace.acrossTheNext30Days')}
                       onClick={() => nav('risks')}
                     />
                     <Metric
-                      label="Inventory value at risk"
+                      label={t('workspace.inventoryValueAtRisk')}
                       value={money(sum(viewedExpiry.map((b) => b.potentialValue)))}
                       icon={<Clock3 />}
                       color="indigo"
-                      sub={`${number(sum(viewedExpiry.map((b) => b.potentialWaste)))} units at expiry risk`}
+                      sub={t('workspace.v0UnitsAtExpiryRisk', {
+                        v0: number(sum(viewedExpiry.map((b) => b.potentialWaste))),
+                      })}
                       onClick={() => nav('expiry')}
                     />
                     <Metric
-                      label="Pending transfer proposals"
+                      label={t('workspace.pendingTransferProposals')}
                       value={number(proposals.filter((p) => p.status === 'pending').length)}
                       icon={<ArrowDownUp />}
                       color="teal"
-                      sub={`${data.redistribution.selected.length} feasible allocations available`}
+                      sub={t('workspace.v0FeasibleAllocationsAvailable', {
+                        v0: data.redistribution.selected.length,
+                      })}
                       onClick={() => nav('transfers')}
                     />
                   </div>
                   <div className="overview-grid">
                     <Panel
-                      title="Supply outlook"
-                      subtitle={`${focusRisk ? medicineName(focusRisk.medicineId) : 'Medicine'} · Facility ${focusRisk ? facilityCode(focusRisk.facilityId) : '—'} · daily FEFO projection`}
+                      title={t('workspace.supplyOutlook')}
+                      subtitle={t('workspace.v0FacilityV1DailyFefoProjection', {
+                        v0: focusRisk ? medicineName(focusRisk.medicineId) : 'Medicine',
+                        v1: focusRisk ? facilityCode(focusRisk.facilityId) : '—',
+                      })}
                       action={
                         <button
                           className="text-link"
@@ -942,7 +1001,7 @@ export function Workspace({
                             setSelectedRisk(focusRisk);
                           }}
                         >
-                          View evidence <ChevronRight size={14} />
+                          {t('shared.viewEvidence')} <ChevronRight size={14} />
                         </button>
                       }
                     >
@@ -950,30 +1009,30 @@ export function Workspace({
                         <div>
                           <strong>
                             {focusRisk?.demand.daily === null
-                              ? 'Unknown'
+                              ? t('workspace.unknown')
                               : focusRisk?.daysRemaining === null
                                 ? '30+'
                                 : number(focusRisk?.daysRemaining)}
                           </strong>
-                          <span>days to first unmet demand</span>
+                          <span>{t('workspace.daysToFirstUnmetDemand')}</span>
                         </div>
                         <span className={'badge ' + (focusRisk?.risk || 'unknown')}>
                           {focusRisk?.demand.daily === null
-                            ? 'Insufficient history'
+                            ? t('workspace.insufficientHistory')
                             : (focusRisk?.shortage || 0) > 0
-                              ? 'Projected shortage'
-                              : 'No shortage in horizon'}
+                              ? t('workspace.projectedShortage')
+                              : t('workspace.noShortageInHorizon')}
                         </span>
                       </div>
                       {focusRisk && <ForecastChart risk={focusRisk} network={n} />}
                     </Panel>
                     <Panel
-                      title="Connected facility network"
-                      subtitle="Select a node to explore facility intelligence"
+                      title={t('workspace.connectedFacilityNetwork')}
+                      subtitle={t('workspace.selectANodeToExploreFacilityIntelligence')}
                       action={
                         <button
                           className="icon-button"
-                          aria-label="Open network detail"
+                          aria-label={t('shared.networkDetail')}
                           onClick={() => nav('facilities')}
                         >
                           <ArrowUpRight size={18} />
@@ -993,11 +1052,11 @@ export function Workspace({
                   </div>
                   <div className="overview-bottom">
                     <Panel
-                      title="Your next best actions"
-                      subtitle="Prioritized from calculated supply risks"
+                      title={t('workspace.yourNextBestActions')}
+                      subtitle={t('workspace.prioritizedFromCalculatedSupplyRisks')}
                       action={
                         <button className="text-link" onClick={() => nav('risks')}>
-                          View all <ChevronRight size={14} />
+                          {t('shared.viewAll')} <ChevronRight size={14} />
                         </button>
                       }
                     >
@@ -1016,13 +1075,17 @@ export function Workspace({
                                 <Activity size={17} />
                               </span>
                               <div>
-                                <strong>Review {medicineName(r.medicineId)}</strong>
+                                <strong>
+                                  {t('landing.review')} {medicineName(r.medicineId)}
+                                </strong>
                                 <span>
-                                  Facility {facilityCode(r.facilityId)} · {number(r.shortage)}{' '}
-                                  projected unmet units
+                                  {t('workspace.facility')} {facilityCode(r.facilityId)} ·{' '}
+                                  {number(r.shortage)} {t('workspace.projectedUnmetUnits')}
                                 </span>
                               </div>
-                              <span className={'badge ' + r.risk}>{r.daysRemaining} days</span>
+                              <span className={'badge ' + r.risk}>
+                                {r.daysRemaining} {t('landing.days')}
+                              </span>
                               <ChevronRight size={16} />
                             </button>
                           ))}
@@ -1031,27 +1094,29 @@ export function Workspace({
                     <div className="impact-panel">
                       <span className="eyebrow">
                         <Sparkles size={16} />
-                        PROJECTED REDISTRIBUTION IMPACT
+                        {t('workspace.projectedRedistributionImpact')}
                       </span>
-                      <h3>A better balance is possible.</h3>
+                      <h3>{t('workspace.aBetterBalanceIsPossible')}</h3>
                       <div>
                         <strong>{number(impact.unmetUnitsAvoided)}</strong>
-                        <span>unmet demand units potentially avoided</span>
+                        <span>{t('workspace.unmetDemandUnitsPotentiallyAvoided')}</span>
                       </div>
                       <div className="impact-mini">
                         <span>
-                          <b>{number(impact.expiryUnitsPotentiallySaved)}</b> expiry units
-                          potentially saved
+                          <b>{number(impact.expiryUnitsPotentiallySaved)}</b>{' '}
+                          {t('workspace.expiryUnitsPotentiallySaved')}
                         </span>
                         <span>
-                          <b>{number(impact.coverageImprovement, 1)} days</b> average coverage
-                          improvement
+                          <b>
+                            {number(impact.coverageImprovement, 1)} {t('landing.days')}
+                          </b>{' '}
+                          {t('workspace.averageCoverageImprovement')}
                         </span>
                       </div>
                       <button className="text-link" onClick={() => nav('reports')}>
-                        Explore modeled impact <ChevronRight size={14} />
+                        {t('workspace.exploreModeledImpact')} <ChevronRight size={14} />
                       </button>
-                      <small>Projected, not completed healthcare outcomes.</small>
+                      <small>{t('workspace.projectedNotCompletedHealthcareOutcomes')}</small>
                     </div>
                   </div>
                 </>
@@ -1061,7 +1126,7 @@ export function Workspace({
                   <label className="search-field">
                     <Search size={17} />
                     <input
-                      aria-label="Search records"
+                      aria-label={t('workspace.searchRecords')}
                       value={query}
                       onChange={(e) => {
                         setQuery(e.target.value);
@@ -1069,8 +1134,8 @@ export function Workspace({
                       }}
                       placeholder={
                         section === 'inventory'
-                          ? 'Search medicine, lot or facility…'
-                          : 'Search medicine or facility…'
+                          ? t('workspace.searchMedicineLotOrFacility')
+                          : t('workspace.searchMedicineOrFacility')
                       }
                     />
                   </label>
@@ -1078,25 +1143,27 @@ export function Workspace({
                     {section === 'risks' && (
                       <>
                         <select
-                          aria-label="Filter by risk"
+                          aria-label={t('workspace.filterByRisk')}
                           value={riskFilter}
                           onChange={(e) => {
                             setRiskFilter(e.target.value);
                             setPage(1);
                           }}
                         >
-                          <option value="all">All risk levels</option>
+                          <option value="all">{t('workspace.allRiskLevels')}</option>
                           {['critical', 'high', 'monitor', 'stable', 'unknown'].map((x) => (
-                            <option key={x}>{x}</option>
+                            <option key={x} value={x}>
+                              {display(x)}
+                            </option>
                           ))}
                         </select>
                         <select
-                          aria-label="Sort risk table"
+                          aria-label={t('workspace.sortRiskTable')}
                           value={sort}
                           onChange={(e) => setSort(e.target.value)}
                         >
-                          <option value="urgency">Sort by urgency</option>
-                          <option value="name">Sort by medicine</option>
+                          <option value="urgency">{t('workspace.sortByUrgency')}</option>
+                          <option value="name">{t('workspace.sortByMedicine')}</option>
                         </select>
                       </>
                     )}
@@ -1107,7 +1174,7 @@ export function Workspace({
                           onClick={() => exportCsv('inventory', inventory.map(batchForm))}
                         >
                           <Download size={16} />
-                          Export
+                          {t('workspace.export')}
                         </Button>
                         {canWrite && (
                           <>
@@ -1119,7 +1186,7 @@ export function Workspace({
                               }}
                             >
                               <Upload size={16} />
-                              Import CSV
+                              {t('workspace.importCsv')}
                             </Button>
                             <Button
                               onClick={() =>
@@ -1138,7 +1205,7 @@ export function Workspace({
                               }
                             >
                               <Plus size={16} />
-                              Add batch
+                              {t('workspace.addBatch')}
                             </Button>
                           </>
                         )}
@@ -1149,38 +1216,48 @@ export function Workspace({
               )}
               {section === 'risks' && (
                 <Panel
-                  title="Forecast risk register"
-                  subtitle={`${risks.length} medicine–facility pairs · 30-day horizon · ${DEFAULTS.reserveDays}-day safety reserve`}
+                  title={t('workspace.forecastRiskRegister')}
+                  subtitle={t('workspace.v0MedicineFacilityPairs30DayHorizonV1Day', {
+                    v0: risks.length,
+                    v1: DEFAULTS.reserveDays,
+                  })}
                 >
                   {table(
                     [
-                      'Medicine / SKU',
-                      'Facility',
-                      'Usable stock',
-                      'Daily demand',
-                      'Projected stockout',
-                      'Lead time',
-                      'Evidence',
-                      'Risk',
+                      t('workspace.medicineSku'),
+                      t('workspace.facility'),
+                      t('workspace.usableStock'),
+                      t('workspace.dailyDemand'),
+                      t('workspace.projectedStockout'),
+                      t('workspace.leadTime'),
+                      t('workspace.evidence'),
+                      t('workspace.risk'),
                       '',
                     ],
                     risks.slice((page - 1) * 10, page * 10).map((r) => [
                       <MedicineCell key="m" n={n} id={r.medicineId} />,
-                      <span key="f">Facility {facilityCode(r.facilityId)}</span>,
+                      <span key="f">
+                        {t('workspace.facility')} {facilityCode(r.facilityId)}
+                      </span>,
                       number(r.onHand),
                       number(r.demand.daily, 2),
                       date(r.stockoutDate),
-                      r.leadDays === null ? 'Unknown' : `${r.leadDays} days`,
+                      r.leadDays === null
+                        ? t('workspace.unknown')
+                        : t('workspace.v0Days', { v0: r.leadDays }),
                       <span key="c" className="confidence">
-                        {r.demand.confidence}
+                        {display(r.demand.confidence)}
                       </span>,
                       <span key="r" className={'badge ' + r.risk}>
-                        {r.risk}
+                        {display(r.risk)}
                       </span>,
                       <button
                         key="a"
                         className="icon-button"
-                        aria-label={`View evidence for ${medicineName(r.medicineId)} at Facility ${facilityCode(r.facilityId)}`}
+                        aria-label={t('workspace.viewEvidenceForV0AtFacilityV1', {
+                          v0: medicineName(r.medicineId),
+                          v1: facilityCode(r.facilityId),
+                        })}
                         onClick={() => setSelectedRisk(r)}
                       >
                         <Eye size={17} />
@@ -1194,52 +1271,52 @@ export function Workspace({
                 <>
                   <div className="metrics-row three">
                     <Metric
-                      label="Potentially wasted units"
+                      label={t('workspace.potentiallyWastedUnits')}
                       value={number(
                         sum(expiry.filter((b) => !b.expired).map((b) => b.potentialWaste)),
                       )}
                       icon={<Boxes />}
                       color="amber"
-                      sub="Remaining units at modeled expiry"
+                      sub={t('workspace.remainingUnitsAtModeledExpiry')}
                     />
                     <Metric
-                      label="Estimated expiry value"
+                      label={t('workspace.estimatedExpiryValue')}
                       value={money(
                         sum(expiry.filter((b) => !b.expired).map((b) => b.potentialValue)),
                       )}
                       icon={<Clock3 />}
                       color="rose"
-                      sub="Acquisition cost · integer minor currency"
+                      sub={t('workspace.acquisitionCostIntegerMinorCurrency')}
                     />
                     <Metric
-                      label="Expired inventory"
+                      label={t('workspace.expiredInventory')}
                       value={number(sum(expiry.filter((b) => b.expired).map((b) => b.onHand)))}
                       icon={<ShieldCheck />}
                       color="indigo"
-                      sub="Excluded from usable inventory"
+                      sub={t('workspace.excludedFromUsableInventory')}
                     />
                   </div>
                   <Panel
-                    title="Batch expiry and FEFO projection"
-                    subtitle="Expiry date is the final usable day. Quarantined stock is excluded."
+                    title={t('workspace.batchExpiryAndFefoProjection')}
+                    subtitle={t('workspace.expiryDateIsTheFinalUsableDayQuarantinedStock')}
                   >
                     {table(
                       [
-                        'Batch / medicine',
-                        'Facility',
-                        'Expiry / timeline',
-                        'On hand',
-                        'Expected use',
-                        'Potential waste',
-                        'Value at risk',
-                        'Action',
+                        t('workspace.batchMedicine'),
+                        t('workspace.facility'),
+                        t('workspace.expiryTimeline'),
+                        t('workspace.onHand'),
+                        t('workspace.expectedUse'),
+                        t('workspace.potentialWaste'),
+                        t('workspace.valueAtRisk'),
+                        t('workspace.action'),
                       ],
                       expiry.slice((page - 1) * 10, page * 10).map((b) => [
                         <div key="b">
                           <strong>{medicineName(b.medicineId)}</strong>
                           <small>{b.lot}</small>
                         </div>,
-                        `Facility ${facilityCode(b.facilityId)}`,
+                        t('workspace.facilityV0', { v0: facilityCode(b.facilityId) }),
                         <div key="d" className="expiry-time">
                           <span>{date(b.expiryDate)}</span>
                           <div className="expiry-track">
@@ -1251,8 +1328,8 @@ export function Workspace({
                           </div>
                         </div>,
                         number(b.onHand),
-                        b.uncertain ? 'Unknown' : number(b.expectedConsumption),
-                        b.outsideHorizon ? 'Outside horizon' : number(b.potentialWaste),
+                        b.uncertain ? t('workspace.unknown') : number(b.expectedConsumption),
+                        b.outsideHorizon ? t('workspace.outsideHorizon') : number(b.potentialWaste),
                         money(b.potentialValue),
                         <button
                           key="a"
@@ -1266,10 +1343,10 @@ export function Workspace({
                           }}
                         >
                           {b.expired
-                            ? 'Quarantined'
+                            ? t('workspace.quarantined')
                             : b.potentialWaste
-                              ? 'Review transfer'
-                              : 'Monitor'}
+                              ? t('workspace.reviewTransfer')
+                              : t('workspace.monitor')}
                           <ChevronRight size={12} />
                         </button>,
                       ]),
@@ -1277,8 +1354,7 @@ export function Workspace({
                     {pager(expiry.length)}
                   </Panel>
                   <p className="caption">
-                    At-risk estimates include all unconsumed units when demand is unknown; review
-                    missing history before making an allocation.
+                    {t('workspace.atRiskEstimatesIncludeAllUnconsumedUnitsWhenDemand')}
                   </p>
                 </>
               )}
@@ -1288,31 +1364,38 @@ export function Workspace({
                     <label className="search-field">
                       <Search size={17} />
                       <input
-                        aria-label="Search redistribution recommendations"
+                        aria-label={t('workspace.searchRedistributionRecommendations')}
                         value={query}
                         onChange={(e) => {
                           setQuery(e.target.value);
                           setPage(1);
                         }}
-                        placeholder="Search medicine recommendations…"
+                        placeholder={t('workspace.searchMedicineRecommendations')}
                       />
                     </label>
-                    <span className="caption">{candidates.length} feasible allocations</span>
+                    <span className="caption">
+                      {candidates.length} {t('workspace.feasibleAllocations')}
+                    </span>
                   </div>
                   <div className="section-alert">
                     <ShieldCheck size={20} />
                     <div>
-                      <strong>Safety and feasibility before movement.</strong>
+                      <strong>{t('workspace.safetyAndFeasibilityBeforeMovement')}</strong>
                       <p>
-                        {data.redistribution.algorithm}. Proposed allocations are modeled
-                        independently from confirmed inventory.
+                        {data.redistribution.algorithm}
+                        {t(
+                          'workspace.proposedAllocationsAreModeledIndependentlyFromConfirmedInventory',
+                        )}
                       </p>
                     </div>
                   </div>
                   <div className="redistribution-grid">
                     <Panel
-                      title="Recommended allocations"
-                      subtitle={`${candidates.length} feasible candidates · ${money(data.redistribution.transportCost)} estimated route cost`}
+                      title={t('workspace.recommendedAllocations')}
+                      subtitle={t('workspace.v0FeasibleCandidatesV1EstimatedRouteCost', {
+                        v0: candidates.length,
+                        v1: money(data.redistribution.transportCost),
+                      })}
                     >
                       <div className="allocation-list">
                         {candidates.slice((page - 1) * 10, page * 10).map((c) => (
@@ -1327,42 +1410,57 @@ export function Workspace({
                             <div>
                               <strong>{medicineName(c.medicineId)}</strong>
                               <span>
-                                Facility {facilityCode(c.donor)} <ChevronRight size={12} /> Facility{' '}
-                                {facilityCode(c.receiver)} · {c.distanceKm} km estimated
+                                {t('workspace.facility')} {facilityCode(c.donor)}{' '}
+                                <ChevronRight size={12} /> {t('workspace.facility')}{' '}
+                                {facilityCode(c.receiver)} · {c.distanceKm}{' '}
+                                {t('workspace.kmEstimated')}
                               </span>
                             </div>
                             <div className="allocation-quantity">
-                              <strong>{c.quantity} units</strong>
-                              <span>{c.avoidedShortage} unmet units avoided</span>
+                              <strong>
+                                {c.quantity} {t('workspace.units')}
+                              </strong>
+                              <span>
+                                {c.avoidedShortage} {t('workspace.unmetUnitsAvoided')}
+                              </span>
                             </div>
                             <ChevronRight size={17} />
                           </button>
                         ))}
                         {!candidates.length && (
                           <Empty
-                            title="No feasible allocations"
-                            text="Review the rejected alternatives or adjust the scenario constraints."
+                            title={t('workspace.noFeasibleAllocations')}
+                            text={t(
+                              'workspace.reviewTheRejectedAlternativesOrAdjustTheScenarioConstraints',
+                            )}
                           />
                         )}
                       </div>
                       {pager(candidates.length)}
                     </Panel>
                     <Panel
-                      title="Proposed movement network"
-                      subtitle="Synthetic routes and transport estimates"
+                      title={t('workspace.proposedMovementNetwork')}
+                      subtitle={t('workspace.syntheticRoutesAndTransportEstimates')}
                     >
                       <NetworkGraph network={n} risks={baseline.risks} candidates={candidates} />
                       <div className="panel-footnote">
-                        Reserve and destination consumption checked for every selected batch.
+                        {t(
+                          'workspace.reserveAndDestinationConsumptionCheckedForEverySelectedBatch',
+                        )}
                       </div>
                     </Panel>
                   </div>
                   <Panel
-                    title="Rejected alternatives"
-                    subtitle="Constraints remain visible even when a route cannot be recommended."
+                    title={t('workspace.rejectedAlternatives')}
+                    subtitle={t('workspace.constraintsRemainVisibleEvenWhenARouteCannotBe')}
                   >
                     {table(
-                      ['Donor', 'Receiver', 'Medicine', 'Constraint'],
+                      [
+                        t('workspace.donor'),
+                        t('workspace.receiver'),
+                        t('workspace.medicine'),
+                        t('workspace.constraint'),
+                      ],
                       data.redistribution.rejected
                         .filter(
                           (c) =>
@@ -1370,10 +1468,10 @@ export function Workspace({
                         )
                         .slice(0, 12)
                         .map((c) => [
-                          `Facility ${facilityCode(c.donor)}`,
-                          `Facility ${facilityCode(c.receiver)}`,
+                          t('workspace.facilityV0', { v0: facilityCode(c.donor) }),
+                          t('workspace.facilityV0', { v0: facilityCode(c.receiver) }),
                           medicineName(c.medicineId),
-                          c.reason,
+                          display(c.reason),
                         ]),
                     )}
                   </Panel>
@@ -1383,68 +1481,77 @@ export function Workspace({
                 <>
                   <div className="metrics-row three">
                     <Metric
-                      label="Baseline procurement estimate"
+                      label={t('workspace.baselineProcurementEstimate')}
                       value={money(data.procurement.totalCost)}
                       icon={<Boxes />}
                       color="indigo"
-                      sub="Confirmed receipts already included"
+                      sub={t('workspace.confirmedReceiptsAlreadyIncluded')}
                     />
                     <Metric
-                      label="After feasible redistribution"
+                      label={t('workspace.afterFeasibleRedistribution')}
                       value={money(data.procurementAfterRedistribution.totalCost)}
                       icon={<ArrowDownUp />}
                       color="teal"
-                      sub="Counterfactual · proposals not confirmed"
+                      sub={t('workspace.counterfactualProposalsNotConfirmed')}
                     />
                     <Metric
-                      label="Available planning budget"
+                      label={t('workspace.availablePlanningBudget')}
                       value={money(data.procurement.remainingBudget)}
                       icon={<ShieldCheck />}
                       color="amber"
-                      sub="Synthetic INR budget"
+                      sub={t('workspace.syntheticInrBudget')}
                     />
                   </div>
                   <Panel
-                    title="Residual demand and supplier recommendations"
-                    subtitle="No real purchase orders are placed. Late supply cannot prevent earlier shortage."
+                    title={t('workspace.residualDemandAndSupplierRecommendations')}
+                    subtitle={t('workspace.noRealPurchaseOrdersArePlacedLateSupplyCannot')}
                   >
                     {table(
                       [
-                        'Medicine / facility',
-                        'Supplier',
-                        'Quantity / packs',
-                        'Lead / arrival',
-                        'Cost',
-                        'Residual unmet',
-                        'Constraints',
+                        t('workspace.medicineFacility'),
+                        t('workspace.supplier'),
+                        t('workspace.quantityPacks'),
+                        t('workspace.leadArrival'),
+                        t('workspace.cost'),
+                        t('workspace.residualUnmet'),
+                        t('workspace.constraints'),
                       ],
                       data.procurement.orders
                         .filter((o) => matches(o.facilityId))
                         .map((o) => [
                           <div key="m">
                             <strong>{medicineName(o.medicineId)}</strong>
-                            <small>Facility {facilityCode(o.facilityId)}</small>
+                            <small>
+                              {t('workspace.facility')} {facilityCode(o.facilityId)}
+                            </small>
                           </div>,
                           n.suppliers.find((s) => s.id === o.supplierId)?.name || 'Unavailable',
                           <div key="q">
-                            <strong>{o.quantity} units</strong>
+                            <strong>
+                              {o.quantity} {t('workspace.units')}
+                            </strong>
                             <small>
-                              Pack {o.packSize} · MOQ {o.minOrder} · net need {o.netRequirement}
+                              {t('workspace.pack')} {o.packSize} {t('workspace.moq')} {o.minOrder}{' '}
+                              {t('workspace.netNeed')} {o.netRequirement}
                             </small>
                           </div>,
                           <div key="a">
                             {date(o.arrival)}
                             <small>
-                              {o.leadDays} days · needed {date(o.requiredBy)}
+                              {o.leadDays} {t('workspace.daysNeeded')} {date(o.requiredBy)}
                             </small>
                           </div>,
                           money(o.cost),
                           number(o.residualShortage),
                           <div key="c">
                             <span className={'badge ' + (o.late ? 'high' : 'stable')}>
-                              {o.late ? 'Arrives after stockout' : 'Within window'}
+                              {o.late
+                                ? t('workspace.arrivesAfterStockout')
+                                : t('workspace.withinWindow')}
                             </span>
-                            {o.budgetLimited && <small>Budget / capacity constrained</small>}
+                            {o.budgetLimited && (
+                              <small>{t('workspace.budgetCapacityConstrained')}</small>
+                            )}
                           </div>,
                         ]),
                     )}
@@ -1458,17 +1565,21 @@ export function Workspace({
                       <BrainCircuit size={28} />
                     </span>
                     <div>
-                      <h2>Evidence you can inspect. Reasoning you can follow.</h2>
+                      <h2>{t('workspace.evidenceYouCanInspectReasoningYouCanFollow')}</h2>
                       <p>
-                        Gemini explains verified calculations when configured. A deterministic
-                        explanation is always available.
+                        {t(
+                          'workspace.geminiExplainsVerifiedCalculationsWhenConfiguredADeterministicExplanation',
+                        )}
                       </p>
                     </div>
                   </div>
                   <div className="decision-grid">
-                    <Panel title="Decision context" subtitle="Select a medicine–facility pair">
+                    <Panel
+                      title={t('workspace.decisionContext')}
+                      subtitle={t('workspace.selectAMedicineFacilityPair')}
+                    >
                       <label className="form-label">
-                        Evidence scope
+                        {t('workspace.evidenceScope')}
                         <select
                           value={aiPair}
                           onChange={(e) => {
@@ -1480,8 +1591,8 @@ export function Workspace({
                             .filter((r) => matches(r.facilityId))
                             .map((r) => (
                               <option key={r.id} value={r.id}>
-                                {medicineName(r.medicineId)} · Facility {facilityCode(r.facilityId)}{' '}
-                                · {r.risk}
+                                {medicineName(r.medicineId)} {t('workspace.facility2')}{' '}
+                                {facilityCode(r.facilityId)} · {display(r.risk)}
                               </option>
                             ))}
                         </select>
@@ -1495,27 +1606,39 @@ export function Workspace({
                         return r ? (
                           <>
                             <div className="evidence-facts">
-                              <Fact label="Usable stock" value={`${r.onHand} units`} />
                               <Fact
-                                label="Daily demand / method"
-                                value={`${number(r.demand.daily, 2)} · ${r.demand.method}`}
+                                label={t('workspace.usableStock')}
+                                value={`${r.onHand} units`}
                               />
                               <Fact
-                                label="Projected unmet demand"
+                                label={t('workspace.dailyDemandMethod')}
+                                value={`${number(r.demand.daily, 2)} · ${display(r.demand.method)}`}
+                              />
+                              <Fact
+                                label={t('workspace.projectedUnmetDemand')}
                                 value={`${number(r.shortage)} units`}
                               />
-                              <Fact label="First unmet demand" value={date(r.stockoutDate)} />
-                              <Fact label="Evidence confidence" value={r.demand.confidence} />
-                              <Fact label="Safety stock" value={`${number(r.safetyStock)} units`} />
                               <Fact
-                                label="Supplier lead time"
+                                label={t('workspace.firstUnmetDemand')}
+                                value={date(r.stockoutDate)}
+                              />
+                              <Fact
+                                label={t('workspace.evidenceConfidence')}
+                                value={display(r.demand.confidence)}
+                              />
+                              <Fact
+                                label={t('workspace.safetyStock')}
+                                value={`${number(r.safetyStock)} units`}
+                              />
+                              <Fact
+                                label={t('workspace.supplierLeadTime')}
                                 value={r.leadDays === null ? 'Unavailable' : `${r.leadDays} days`}
                               />
                             </div>
-                            <h4>Expected impact of the feasible transfer plan</h4>
+                            <h4>{t('workspace.expectedImpactOfTheFeasibleTransferPlan')}</h4>
                             <div className="evidence-facts">
                               <Fact
-                                label="Projected unmet units avoided"
+                                label={t('workspace.projectedUnmetUnitsAvoided')}
                                 value={
                                   r.shortage === null || after?.shortage == null
                                     ? 'Unknown'
@@ -1523,30 +1646,34 @@ export function Workspace({
                                 }
                               />
                               <Fact
-                                label="Projected expiry units saved"
+                                label={t('workspace.projectedExpiryUnitsSaved')}
                                 value={`${sum(allocations.map((c) => c.avoidedExpiry))} units`}
                               />
                               <Fact
-                                label="Estimated transport cost"
+                                label={t('workspace.estimatedTransportCost')}
                                 value={money(sum(allocations.map((c) => c.cost)))}
                               />
                             </div>
-                            <h4>Operational constraints</h4>
+                            <h4>{t('workspace.operationalConstraints')}</h4>
                             <ul>
                               {(allocations.length
                                 ? [...new Set(allocations.flatMap((c) => c.reasons))]
                                 : [
-                                    'No feasible transfer is currently selected. Review supplier options and confirm demand history.',
+                                    t(
+                                      'workspace.noFeasibleTransferIsCurrentlySelectedReviewSupplierOptions',
+                                    ),
                                   ]
                               ).map((reason) => (
-                                <li key={reason}>{reason}</li>
+                                <li key={reason}>{display(reason)}</li>
                               ))}
                             </ul>
                             <p className="caption">
-                              Assumptions: {DEFAULTS.horizon}-day projection as of {date(n.asOf)},{' '}
-                              {DEFAULTS.reserveDays}-day donor reserve, unchanged modeled demand and
-                              estimated travel conditions. Pending actions require revalidation.
-                              Impacts are projected, not completed outcomes.
+                              {t('workspace.assumptions')} {DEFAULTS.horizon}
+                              {t('workspace.dayProjectionAsOf')} {date(n.asOf)},{' '}
+                              {DEFAULTS.reserveDays}
+                              {t(
+                                'workspace.dayDonorReserveUnchangedModeledDemandAndEstimatedTravel',
+                              )}
                             </p>
                           </>
                         ) : null;
@@ -1557,17 +1684,19 @@ export function Workspace({
                         ) : (
                           <Sparkles size={17} />
                         )}
-                        Explain this decision
+                        {t('workspace.explainThisDecision')}
                       </Button>
                       <p className="caption">
                         {mode === 'lab'
-                          ? 'Browser rehearsal explanations use the current synthetic inventory and deterministic calculations.'
-                          : 'The model cannot approve actions or change records.'}
+                          ? t(
+                              'workspace.browserRehearsalExplanationsUseTheCurrentSyntheticInventoryAnd',
+                            )
+                          : t('workspace.theModelCannotApproveActionsOrChangeRecords')}
                       </p>
                     </Panel>
                     <Panel
-                      title="Decision explanation"
-                      subtitle="Canonical numbers above are authoritative"
+                      title={t('workspace.decisionExplanation')}
+                      subtitle={t('workspace.canonicalNumbersAboveAreAuthoritative')}
                     >
                       <div className="ai-response" aria-live="polite">
                         {busy ? (
@@ -1575,41 +1704,41 @@ export function Workspace({
                             <div className="skeleton" />
                             <div className="skeleton" />
                             <div className="skeleton" />
-                            <span>Checking evidence and generating explanation…</span>
+                            <span>{t('workspace.checkingEvidenceAndGeneratingExplanation')}</span>
                           </div>
                         ) : explanation ? (
                           <>
                             <span className="badge stable">
                               {String(explanation.source) === 'gemini'
-                                ? 'Gemini · schema validated'
+                                ? t('workspace.geminiSchemaValidated')
                                 : String(explanation.source) === 'browser'
-                                  ? 'Deterministic rehearsal · current inventory'
-                                  : 'Deterministic fallback · verified inputs'}
+                                  ? t('workspace.deterministicRehearsalCurrentInventory')
+                                  : t('workspace.deterministicFallbackVerifiedInputs')}
                             </span>
                             <h3>{String(explanation.summary)}</h3>
-                            <h4>Supporting reasons</h4>
+                            <h4>{t('workspace.supportingReasons')}</h4>
                             <ul>
                               {(explanation.causes as string[]).map((s) => (
-                                <li key={s}>{s}</li>
+                                <li key={s}>{display(s)}</li>
                               ))}
                             </ul>
-                            <h4>Recommended next action</h4>
-                            <p>{String(explanation.recommendedAction).replaceAll('_', ' ')}</p>
-                            <h4>Alternatives</h4>
+                            <h4>{t('workspace.recommendedNextAction')}</h4>
+                            <p>{display(String(explanation.recommendedAction))}</p>
+                            <h4>{t('workspace.alternatives')}</h4>
                             <ul>
                               {(explanation.alternatives as string[]).map((s) => (
-                                <li key={s}>{s}</li>
+                                <li key={s}>{display(s)}</li>
                               ))}
                             </ul>
-                            <h4>Uncertainty and limitations</h4>
+                            <h4>{t('workspace.uncertaintyAndLimitations')}</h4>
                             <p>{String(explanation.uncertainty)}</p>
                             <ul>
                               {(explanation.limitations as string[]).map((s) => (
-                                <li key={s}>{s}</li>
+                                <li key={s}>{display(s)}</li>
                               ))}
                             </ul>
                             <details>
-                              <summary>Evidence references and integrity hash</summary>
+                              <summary>{t('workspace.evidenceReferencesAndIntegrityHash')}</summary>
                               <p className="mono">
                                 {(explanation.evidenceIds as string[]).join(' · ')}
                               </p>
@@ -1618,8 +1747,10 @@ export function Workspace({
                           </>
                         ) : (
                           <Empty
-                            title="Start with the evidence"
-                            text="Select a medicine and request an explanation. AI unavailability never disables the deterministic engines."
+                            title={t('workspace.startWithTheEvidence')}
+                            text={t(
+                              'workspace.selectAMedicineAndRequestAnExplanationAiUnavailability',
+                            )}
                             icon={<BrainCircuit size={32} />}
                           />
                         )}
@@ -1631,12 +1762,14 @@ export function Workspace({
               {section === 'facilities' && (
                 <>
                   <Panel
-                    title="Healthcare facility network"
-                    subtitle="Locations are fictional and transportation estimates are simulated."
+                    title={t('workspace.healthcareFacilityNetwork')}
+                    subtitle={t(
+                      'workspace.locationsAreFictionalAndTransportationEstimatesAreSimulated',
+                    )}
                     action={
                       <Button variant="secondary" onClick={() => setMapOpen(!mapOpen)}>
                         <MapPin size={16} />
-                        {mapOpen ? 'Network diagram' : 'Geographic map'}
+                        {mapOpen ? t('shared.diagram') : t('shared.map')}
                       </Button>
                     }
                   >
@@ -1658,20 +1791,20 @@ export function Workspace({
                         <div className="facility-card" key={f.id}>
                           <div className="facility-card-head">
                             <span className="facility-letter">{f.code}</span>
-                            <span className="badge stable">Fictional facility</span>
+                            <span className="badge stable">{t('workspace.fictionalFacility')}</span>
                           </div>
                           <h3>{f.name}</h3>
-                          <p>{f.kind}</p>
+                          <p>{display(f.kind)}</p>
                           <Fact
-                            label="Inventory / storage capacity"
+                            label={t('workspace.inventoryStorageCapacity')}
                             value={`${number(sum(n.batches.filter((b) => b.facilityId === f.id).map((b) => b.onHand)))} / ${number(f.storageCapacity)} units`}
                           />
                           <Fact
-                            label="Cold storage"
-                            value={f.coldStorage ? 'Available' : 'Ambient only'}
+                            label={t('workspace.coldStorage')}
+                            value={f.coldStorage ? 'Available' : t('shared.ambientOnly')}
                           />
                           <Fact
-                            label="Critical risks"
+                            label={t('workspace.criticalRisks')}
                             value={number(
                               baseline.risks.filter(
                                 (r) => r.facilityId === f.id && r.risk === 'critical',
@@ -1685,25 +1818,25 @@ export function Workspace({
                               nav('inventory');
                             }}
                           >
-                            Inspect facility inventory <ChevronRight size={14} />
+                            {t('workspace.inspectFacilityInventory')} <ChevronRight size={14} />
                           </button>
                         </div>
                       ))}
                   </div>
                   <Panel
-                    title="Transportation constraint matrix"
-                    subtitle="Configured route table remains available if maps cannot load."
+                    title={t('workspace.transportationConstraintMatrix')}
+                    subtitle={t('workspace.configuredRouteTableRemainsAvailableIfMapsCannotLoad')}
                   >
                     {table(
                       [
-                        'From',
-                        'To',
-                        'Distance',
-                        'Travel time',
-                        'Cost',
-                        'Capacity',
-                        'Storage',
-                        'Status',
+                        t('workspace.from'),
+                        t('workspace.to'),
+                        t('workspace.distance'),
+                        t('workspace.travelTime'),
+                        t('workspace.cost'),
+                        t('workspace.capacity'),
+                        t('workspace.storage'),
+                        t('workspace.status'),
                       ],
                       n.routes
                         .filter(
@@ -1713,18 +1846,18 @@ export function Workspace({
                             r.toFacility === facility,
                         )
                         .map((r) => [
-                          `Facility ${facilityCode(r.fromFacility)}`,
-                          `Facility ${facilityCode(r.toFacility)}`,
-                          `${r.distanceKm} km`,
+                          t('workspace.facilityV0', { v0: facilityCode(r.fromFacility) }),
+                          t('workspace.facilityV0', { v0: facilityCode(r.toFacility) }),
+                          t('workspace.v0Km', { v0: r.distanceKm }),
                           `${number(r.durationHours, 1)} h`,
                           money(r.cost),
-                          `${r.capacity} units`,
-                          r.storageClass,
+                          t('workspace.v0Units', { v0: r.capacity }),
+                          display(r.storageClass),
                           <span
                             key="s"
                             className={'badge ' + (r.available ? 'stable' : 'critical')}
                           >
-                            {r.available ? 'Available' : 'Blocked'}
+                            {r.available ? t('workspace.available') : t('workspace.blocked')}
                           </span>,
                         ]),
                     )}
@@ -1734,24 +1867,26 @@ export function Workspace({
               {section === 'inventory' && (
                 <>
                   <Panel
-                    title="Batch inventory register"
-                    subtitle={`${inventory.length} batches · reserved quantities cannot be double allocated`}
+                    title={t('workspace.batchInventoryRegister')}
+                    subtitle={t('workspace.v0BatchesReservedQuantitiesCannotBeDoubleAllocated', {
+                      v0: inventory.length,
+                    })}
                   >
                     {table(
                       [
-                        'Medicine / SKU',
-                        'Facility',
-                        'Lot',
-                        'Expiry',
-                        'On hand',
-                        'Reserved',
-                        'Usable',
-                        'Status',
+                        t('workspace.medicineSku'),
+                        t('workspace.facility'),
+                        t('workspace.lot'),
+                        t('workspace.expiry'),
+                        t('workspace.onHand'),
+                        t('workspace.reserved'),
+                        t('workspace.usable'),
+                        t('workspace.status'),
                         '',
                       ],
                       inventory.slice((page - 1) * 10, page * 10).map((b) => [
                         <MedicineCell key="m" n={n} id={b.medicineId} />,
-                        `Facility ${facilityCode(b.facilityId)}`,
+                        t('workspace.facilityV0', { v0: facilityCode(b.facilityId) }),
                         b.lot,
                         date(b.expiryDate),
                         number(b.onHand),
@@ -1772,15 +1907,15 @@ export function Workspace({
                                 : 'stable')
                           }
                         >
-                          {b.expiryDate < n.asOf ? 'expired' : b.status}
+                          {display(b.expiryDate < n.asOf ? 'expired' : b.status)}
                         </span>,
                         canWrite ? (
                           <button key="a" className="text-link" onClick={() => setBatchEdit(b)}>
-                            Edit
+                            {t('workspace.edit')}
                           </button>
                         ) : (
                           <span key="r" className="caption">
-                            Read-only
+                            {t('workspace.readOnly')}
                           </span>
                         ),
                       ]),
@@ -1791,9 +1926,9 @@ export function Workspace({
                     <div className="section-alert">
                       <Eye size={18} />
                       <p>
-                        This public dataset is read-only.{' '}
-                        <Link href="/lab">Open the isolated rehearsal</Link> to try editing and CSV
-                        import.
+                        {t('workspace.thisPublicDatasetIsReadOnly')}{' '}
+                        <Link href="/lab">{t('workspace.openTheIsolatedRehearsal')}</Link>{' '}
+                        {t('workspace.toTryEditingAndCsvImport')}
                       </p>
                     </div>
                   )}
@@ -1802,7 +1937,12 @@ export function Workspace({
               {section === 'transfers' && (
                 <>
                   <div className="transfer-lifecycle">
-                    {['Pending approvals', 'Approved', 'In transit', 'Received'].map((label, i) => (
+                    {[
+                      t('workspace.pendingApprovals'),
+                      t('workspace.approved'),
+                      t('workspace.inTransit'),
+                      t('workspace.received'),
+                    ].map((label, i) => (
                       <div key={label}>
                         <span>{i + 1}</span>
                         {label}
@@ -1815,8 +1955,15 @@ export function Workspace({
                       {proposals.map((p) => (
                         <Panel
                           key={p.id}
-                          title={`${medicineName(p.medicineId)} · ${sum(p.lines.map((l) => l.quantity))} units`}
-                          subtitle={`Facility ${facilityCode(p.donor)} to Facility ${facilityCode(p.receiver)} · version ${p.version}`}
+                          title={t('workspace.v0V1Units', {
+                            v0: medicineName(p.medicineId),
+                            v1: sum(p.lines.map((l) => l.quantity)),
+                          })}
+                          subtitle={t('workspace.facilityV0ToFacilityV1VersionV2', {
+                            v0: facilityCode(p.donor),
+                            v1: facilityCode(p.receiver),
+                            v2: p.version,
+                          })}
                           action={
                             <span
                               className={
@@ -1828,7 +1975,7 @@ export function Workspace({
                                     : 'high')
                               }
                             >
-                              {p.status.replace('_', ' ')}
+                              {display(p.status)}
                             </span>
                           }
                         >
@@ -1836,9 +1983,9 @@ export function Workspace({
                             <div>
                               <p className="mono">{p.id}</p>
                               <p>
-                                {p.approvals.length} of 2 distinct approvals ·{' '}
+                                {p.approvals.length} {t('workspace.of2DistinctApprovals')}{' '}
                                 {money(n.routes.find((r) => r.id === p.routeId)?.cost || 0)}{' '}
-                                estimated route cost
+                                {t('workspace.estimatedRouteCost')}
                               </p>
                               <div className="approval-list">
                                 {['donor', 'receiver'].map((side) => (
@@ -1879,7 +2026,7 @@ export function Workspace({
                                       })
                                     }
                                   >
-                                    Approve donor
+                                    {t('workspace.approveDonor')}
                                   </Button>
                                   <Button
                                     variant="secondary"
@@ -1893,7 +2040,7 @@ export function Workspace({
                                       })
                                     }
                                   >
-                                    Approve receiver
+                                    {t('workspace.approveReceiver')}
                                   </Button>
                                 </>
                               )}
@@ -1905,7 +2052,7 @@ export function Workspace({
                                   }
                                 >
                                   <Truck size={16} />
-                                  Simulate dispatch
+                                  {t('workspace.simulateDispatch')}
                                 </Button>
                               )}
                               {canWrite && p.status === 'in_transit' && (
@@ -1916,7 +2063,7 @@ export function Workspace({
                                   }
                                 >
                                   <PackageCheck size={16} />
-                                  Simulate receipt
+                                  {t('workspace.simulateReceipt')}
                                 </Button>
                               )}
                               {canWrite && ['pending', 'approved'].includes(p.status) && (
@@ -1928,7 +2075,7 @@ export function Workspace({
                                       mutate({ type: 'reject', id: p.id, version: p.version })
                                     }
                                   >
-                                    Reject
+                                    {t('workspace.reject')}
                                   </Button>
                                   <Button
                                     variant="ghost"
@@ -1937,56 +2084,58 @@ export function Workspace({
                                       mutate({ type: 'cancel', id: p.id, version: p.version })
                                     }
                                   >
-                                    Cancel
+                                    {t('workspace.cancel')}
                                   </Button>
                                 </>
                               )}
                               {p.status === 'received' && (
                                 <Button variant="secondary" onClick={() => nav('audit')}>
-                                  Inspect audit
+                                  {t('workspace.inspectAudit')}
                                 </Button>
                               )}
                             </div>
                           </div>
                           <details>
-                            <summary>Batch commitments and transfer evidence</summary>
-                            <p className="mono">Evidence: {p.evidenceHash}</p>
+                            <summary>{t('workspace.batchCommitmentsAndTransferEvidence')}</summary>
+                            <p className="mono">
+                              {t('workspace.evidence2')} {p.evidenceHash}
+                            </p>
                             {p.lines.map((l) => (
                               <p key={l.batchId}>
                                 {n.batches.find((b) => b.id === l.batchId)?.lot} · {l.quantity}{' '}
-                                units
+                                {t('workspace.units')}
                               </p>
                             ))}
                             <p>
-                              Reservation expires:{' '}
-                              {new Date(p.reservationExpiresAt).toLocaleString('en-IN', {
+                              {t('workspace.reservationExpires')}{' '}
+                              {new Date(p.reservationExpiresAt).toLocaleString(locale, {
                                 timeZone: 'Asia/Kolkata',
                               })}{' '}
-                              IST
+                              {t('workspace.ist')}
                             </p>
                           </details>
                         </Panel>
                       ))}
                     </div>
                   ) : (
-                    <Panel title="No transfer proposals yet">
+                    <Panel title={t('workspace.noTransferProposalsYet')}>
                       <Empty
-                        title="Turn a feasible allocation into a reviewed decision"
+                        title={t('workspace.turnAFeasibleAllocationIntoAReviewedDecision')}
                         text={
                           mode === 'demo'
-                            ? 'The public demo cannot write proposals. Try the isolated browser rehearsal.'
-                            : 'Start in Smart Redistribution, inspect an allocation and submit it for authorized review.'
+                            ? t('workspace.thePublicDemoCannotWriteProposalsTryTheIsolated')
+                            : t('workspace.startInSmartRedistributionInspectAnAllocationAndSubmit')
                         }
                         icon={<Truck size={32} />}
                       />
                       <div className="empty-actions">
                         {mode === 'demo' ? (
                           <Link className="btn btn-primary" href="/lab/redistribution">
-                            Open browser rehearsal
+                            {t('workspace.openBrowserRehearsal')}
                           </Link>
                         ) : (
                           <Button onClick={() => nav('redistribution')}>
-                            Find feasible allocations
+                            {t('workspace.findFeasibleAllocations')}
                           </Button>
                         )}
                       </div>
@@ -1997,14 +2146,14 @@ export function Workspace({
               {section === 'simulator' && (
                 <div className="scenario-layout">
                   <Panel
-                    title="Scenario assumptions"
-                    subtitle="Controls never alter operational inventory"
+                    title={t('workspace.scenarioAssumptions')}
+                    subtitle={t('workspace.controlsNeverAlterOperationalInventory')}
                   >
                     <div className="scenario-controls">
                       {[
                         {
                           key: 'demandMultiplier',
-                          label: 'Demand multiplier',
+                          label: t('workspace.demandMultiplier'),
                           min: 0,
                           max: 3,
                           step: 0.1,
@@ -2012,7 +2161,7 @@ export function Workspace({
                         },
                         {
                           key: 'outbreakMultiplier',
-                          label: 'Seasonal outbreak multiplier',
+                          label: t('workspace.seasonalOutbreakMultiplier'),
                           min: 1,
                           max: 3,
                           step: 0.1,
@@ -2020,23 +2169,23 @@ export function Workspace({
                         },
                         {
                           key: 'supplierDelayDays',
-                          label: 'Supplier delay',
+                          label: t('workspace.supplierDelay'),
                           min: 0,
                           max: 30,
                           step: 1,
-                          suffix: ' days',
+                          suffix: t('landing.days'),
                         },
                         {
                           key: 'transportDelayHours',
-                          label: 'Transportation disruption',
+                          label: t('workspace.transportationDisruption'),
                           min: 0,
                           max: 120,
                           step: 4,
-                          suffix: ' hours',
+                          suffix: t('workspace.hours'),
                         },
                         {
                           key: 'budgetPercent',
-                          label: 'Budget retained',
+                          label: t('workspace.budgetRetained'),
                           min: 0,
                           max: 100,
                           step: 5,
@@ -2044,7 +2193,7 @@ export function Workspace({
                         },
                         {
                           key: 'inventoryLossPercent',
-                          label: 'Inventory loss',
+                          label: t('workspace.inventoryLoss'),
                           min: 0,
                           max: 100,
                           step: 5,
@@ -2073,9 +2222,9 @@ export function Workspace({
                         </label>
                       ))}
                       <label className="form-label">
-                        Close a facility
+                        {t('workspace.closeAFacility')}
                         <select
-                          aria-label="Facility closure"
+                          aria-label={t('workspace.facilityClosure')}
                           value={scenario.closedFacilities[0] || ''}
                           onChange={(e) =>
                             setScenario({
@@ -2084,18 +2233,18 @@ export function Workspace({
                             })
                           }
                         >
-                          <option value="">All facilities open</option>
+                          <option value="">{t('workspace.allFacilitiesOpen')}</option>
                           {n.facilities.map((f) => (
                             <option key={f.id} value={f.id}>
-                              Facility {f.code}
+                              {t('workspace.facility')} {f.code}
                             </option>
                           ))}
                         </select>
                       </label>
                       <label className="form-label">
-                        Block a transportation route
+                        {t('workspace.blockATransportationRoute')}
                         <select
-                          aria-label="Blocked route"
+                          aria-label={t('workspace.blockedRoute')}
                           value={scenario.blockedRoutes[0] || ''}
                           onChange={(e) =>
                             setScenario({
@@ -2104,10 +2253,11 @@ export function Workspace({
                             })
                           }
                         >
-                          <option value="">Keep configured availability</option>
+                          <option value="">{t('workspace.keepConfiguredAvailability')}</option>
                           {n.routes.map((r) => (
                             <option key={r.id} value={r.id}>
-                              {facilityCode(r.fromFacility)} to {facilityCode(r.toFacility)}
+                              {facilityCode(r.fromFacility)} {t('workspace.to2')}{' '}
+                              {facilityCode(r.toFacility)}
                             </option>
                           ))}
                         </select>
@@ -2135,41 +2285,63 @@ export function Workspace({
                         }}
                       >
                         <FlaskConical size={16} />
-                        {busy ? 'Computing scenario…' : 'Run scenario comparison'}
+                        {busy
+                          ? t('workspace.computingScenario')
+                          : t('workspace.runScenarioComparison')}
                       </Button>
                     </div>
                   </Panel>
                   <Panel
-                    title="Before and after"
-                    subtitle={`Same clock: ${date(n.asOf)} · data revision ${n.revision}`}
+                    title={t('workspace.beforeAndAfter')}
+                    subtitle={t('workspace.sameClockV0DataRevisionV1', {
+                      v0: date(n.asOf),
+                      v1: n.revision,
+                    })}
                   >
                     {scenarioResult ? (
                       <>
                         <div className="scenario-banner">
                           <FlaskConical />
-                          Scenario results · projected, not observed
+                          {t('workspace.scenarioResultsProjectedNotObserved')}
                         </div>
                         {table(
-                          ['Metric', 'Baseline', 'Scenario', 'Change'],
+                          [
+                            t('workspace.metric'),
+                            t('workspace.baseline'),
+                            t('workspace.scenario'),
+                            t('workspace.change'),
+                          ],
                           [
                             {
-                              label: 'Medicine–facility stockouts',
+                              label: t('workspace.medicineFacilityStockouts'),
                               key: 'stockouts',
                               format: number,
                             },
-                            { label: 'Unmet demand units', key: 'unmetUnits', format: number },
                             {
-                              label: 'Average inventory coverage',
-                              key: 'coverage',
-                              format: (v: number) => number(v, 1) + ' days',
+                              label: t('workspace.unmetDemandUnits'),
+                              key: 'unmetUnits',
+                              format: number,
                             },
-                            { label: 'Potential expiry value', key: 'atRiskValue', format: money },
                             {
-                              label: 'Procurement estimate',
+                              label: t('workspace.averageInventoryCoverage'),
+                              key: 'coverage',
+                              format: (v: number) => number(v, 1) + t('landing.days'),
+                            },
+                            {
+                              label: t('workspace.potentialExpiryValue'),
+                              key: 'atRiskValue',
+                              format: money,
+                            },
+                            {
+                              label: t('workspace.procurementEstimate'),
                               key: 'procurementCost',
                               format: money,
                             },
-                            { label: 'Feasible allocations', key: 'opportunities', format: number },
+                            {
+                              label: t('workspace.feasibleAllocations2'),
+                              key: 'opportunities',
+                              format: number,
+                            },
                           ].map((row) => {
                             const b = Number(
                                 scenarioResult.baseline[
@@ -2192,17 +2364,19 @@ export function Workspace({
                             ];
                           }),
                         )}
-                        <h4>Assumptions and limitations</h4>
+                        <h4>{t('workspace.assumptionsAndLimitations')}</h4>
                         <ul className="assumption-list">
                           {scenarioResult.assumptions.map((s) => (
-                            <li key={s}>{s}</li>
+                            <li key={s}>{display(s)}</li>
                           ))}
                         </ul>
                       </>
                     ) : (
                       <Empty
-                        title="Explore a disruption, safely"
-                        text="Adjust demand, transport, facility availability, budget or loss assumptions. Compare against exactly the same baseline."
+                        title={t('workspace.exploreADisruptionSafely')}
+                        text={t(
+                          'workspace.adjustDemandTransportFacilityAvailabilityBudgetOrLossAssumptions',
+                        )}
                         icon={<FlaskConical size={36} />}
                       />
                     )}
@@ -2213,30 +2387,30 @@ export function Workspace({
                 <>
                   <div className="metrics-row three">
                     <Metric
-                      label="Potential stockouts prevented"
+                      label={t('workspace.potentialStockoutsPrevented')}
                       value={number(impact.stockoutsPotentiallyPrevented)}
                       icon={<ShieldCheck />}
                       color="teal"
-                      sub="Medicine–facility pairs with no remaining unmet demand"
+                      sub={t('workspace.medicineFacilityPairsWithNoRemainingUnmetDemand')}
                     />
                     <Metric
-                      label="Projected shortage-days avoided"
+                      label={t('workspace.projectedShortageDaysAvoided')}
                       value={number(impact.shortageDaysAvoided)}
                       icon={<Activity />}
                       color="indigo"
-                      sub="Summed across medicine–facility pairs"
+                      sub={t('workspace.summedAcrossMedicineFacilityPairs')}
                     />
                     <Metric
-                      label="Potential expiry savings"
+                      label={t('workspace.potentialExpirySavings')}
                       value={money(impact.expiryValuePotentiallySaved)}
                       icon={<Clock3 />}
                       color="amber"
-                      sub="Before transport costs · synthetic INR"
+                      sub={t('workspace.beforeTransportCostsSyntheticInr')}
                     />
                   </div>
                   <Panel
-                    title="Counterfactual intervention comparison"
-                    subtitle="Same 30-day horizon, demand model, clock and starting inventory."
+                    title={t('workspace.counterfactualInterventionComparison')}
+                    subtitle={t('workspace.same30DayHorizonDemandModelClockAndStarting')}
                     action={
                       <Button
                         variant="secondary"
@@ -2257,7 +2431,7 @@ export function Workspace({
                         }
                       >
                         <Download size={16} />
-                        Export report
+                        {t('shared.exportReport')}
                       </Button>
                     }
                   >
@@ -2268,26 +2442,26 @@ export function Workspace({
                     />
                     {table(
                       [
-                        'Measure',
-                        'No action',
-                        'Feasible redistribution',
-                        'Redistribution + procurement',
+                        t('workspace.measure'),
+                        t('workspace.noAction'),
+                        t('workspace.feasibleRedistribution'),
+                        t('workspace.redistributionProcurement'),
                       ],
                       [
                         [
-                          'Projected unmet units',
+                          t('workspace.projectedUnmetUnits2'),
                           number(baseline.unmetUnits),
                           number(data.analytics.after.unmetUnits),
                           number(data.procurementAfterRedistribution.residualUnmet),
                         ],
                         [
-                          'At-risk expiry units',
+                          t('workspace.atRiskExpiryUnits'),
                           number(baseline.atRiskUnits),
                           number(data.analytics.after.atRiskUnits),
-                          'Review model by batch',
+                          t('workspace.reviewModelByBatch'),
                         ],
                         [
-                          'Supply intervention cost',
+                          t('workspace.supplyInterventionCost'),
                           money(0),
                           money(impact.transportCost),
                           money(
@@ -2295,14 +2469,19 @@ export function Workspace({
                           ),
                         ],
                         [
-                          'Procurement-only unmet units',
+                          t('workspace.procurementOnlyUnmetUnits'),
                           number(data.procurement.residualUnmet),
                           '—',
                           '—',
                         ],
-                        ['Procurement-only cost', money(data.procurement.totalCost), '—', '—'],
                         [
-                          'Potential procurement reduction',
+                          t('workspace.procurementOnlyCost'),
+                          money(data.procurement.totalCost),
+                          '—',
+                          '—',
+                        ],
+                        [
+                          t('workspace.potentialProcurementReduction'),
                           '—',
                           money(
                             data.procurement.totalCost -
@@ -2313,18 +2492,16 @@ export function Workspace({
                       ],
                     )}
                     <p className="caption">
-                      Costs include modeled order acquisition and route costs. Savings do not imply
-                      clinical outcomes. Pending proposals are not confirmed stock. Combined actions
-                      are a counterfactual scenario.
+                      {t('workspace.costsIncludeModeledOrderAcquisitionAndRouteCostsSavings')}
                     </p>
                   </Panel>
                   <Panel
-                    title="Forecast evaluation"
-                    subtitle="Rolling one-day historical holdouts · last 14 valid observations, minimum training window 7"
+                    title={t('workspace.forecastEvaluation')}
+                    subtitle={t('workspace.rollingOneDayHistoricalHoldoutsLast14ValidObservations')}
                   >
                     <div className="evaluation-summary">
                       <Fact
-                        label="Selected-model mean MAE"
+                        label={t('workspace.selectedModelMeanMae')}
                         value={number(
                           sum(
                             baseline.risks.map(
@@ -2340,21 +2517,21 @@ export function Workspace({
                         )}
                       />
                       <Fact
-                        label="Evaluated medicine–facility pairs"
+                        label={t('workspace.evaluatedMedicineFacilityPairs')}
                         value={number(
                           baseline.risks.filter((r) => r.demand.observations >= 8).length,
                         )}
                       />
-                      <Fact label="Algorithm version" value="mb-fefo-1.0.0" />
+                      <Fact label={t('workspace.algorithmVersion')} value="mb-fefo-1.0.0" />
                     </div>
                     {table(
                       [
-                        'Medicine / facility',
-                        'Selected model',
+                        t('workspace.medicineFacility'),
+                        t('workspace.selectedModel'),
                         'MAE',
                         'WAPE',
-                        'Holdouts',
-                        'Confidence',
+                        t('workspace.holdouts'),
+                        t('workspace.confidence'),
                       ],
                       baseline.risks
                         .filter((r) => matches(r.facilityId) && r.demand.observations >= 8)
@@ -2366,7 +2543,7 @@ export function Workspace({
                             s.method,
                             number(s.mae, 3),
                             s.wape === null
-                              ? 'Undefined (zero demand)'
+                              ? t('workspace.undefinedZeroDemand')
                               : number(s.wape * 100, 2) + '%',
                             number(s.holdouts),
                             r.demand.confidence,
@@ -2374,17 +2551,15 @@ export function Workspace({
                         }),
                     )}
                     <p className="caption">
-                      Method selection uses these holdouts; this is internal validation, not an
-                      independent prospective accuracy estimate. Missing and censored observations
-                      are excluded and flagged.
+                      {t('workspace.methodSelectionUsesTheseHoldoutsThisIsInternalValidation')}
                     </p>
                   </Panel>
                 </>
               )}
               {section === 'notifications' && (
                 <Panel
-                  title="Facility signals"
-                  subtitle="Notifications are derived from synthetic supply records."
+                  title={t('workspace.facilitySignals')}
+                  subtitle={t('workspace.notificationsAreDerivedFromSyntheticSupplyRecords')}
                 >
                   <div className="notification-list">
                     {n.notifications
@@ -2395,11 +2570,13 @@ export function Workspace({
                             <Bell size={19} />
                           </span>
                           <div>
-                            <h3>{notice.title}</h3>
-                            <p>{notice.message}</p>
+                            <h3>{display(notice.title)}</h3>
+                            <p>{display(notice.message)}</p>
                             <small>
                               {date(notice.createdAt)} ·{' '}
-                              {notice.readBy.includes(actor.uid) ? 'Read' : 'Unread'}
+                              {notice.readBy.includes(actor.uid)
+                                ? t('workspace.read')
+                                : t('workspace.unread')}
                             </small>
                           </div>
                           <Button
@@ -2428,7 +2605,9 @@ export function Workspace({
                                   .catch((e) => notify(e.message, true));
                             }}
                           >
-                            {mode === 'demo' || !canWrite ? 'Review signal' : 'Mark read'}
+                            {mode === 'demo' || !canWrite
+                              ? t('workspace.reviewSignal')
+                              : t('workspace.markRead')}
                           </Button>
                         </div>
                       ))}
@@ -2444,11 +2623,12 @@ export function Workspace({
                           <Activity size={18} />
                           <div>
                             <strong>
-                              {medicineName(r.medicineId)} · Facility {facilityCode(r.facilityId)}
+                              {medicineName(r.medicineId)} {t('workspace.facility2')}{' '}
+                              {facilityCode(r.facilityId)}
                             </strong>
                             <span>
-                              First unmet demand {date(r.stockoutDate)} · {number(r.shortage)} units
-                              projected unmet
+                              {t('workspace.firstUnmetDemand')} {date(r.stockoutDate)} ·{' '}
+                              {number(r.shortage)} {t('workspace.unitsProjectedUnmet')}
                             </span>
                           </div>
                           <ChevronRight size={16} />
@@ -2459,8 +2639,10 @@ export function Workspace({
               )}
               {section === 'audit' && (
                 <Panel
-                  title="Append-only audit history"
-                  subtitle="Actual actor timestamps; synthetic inventory actions. Public seed history cannot be modified."
+                  title={t('workspace.appendOnlyAuditHistory')}
+                  subtitle={t(
+                    'workspace.actualActorTimestampsSyntheticInventoryActionsPublicSeedHistory',
+                  )}
                   action={
                     <Button
                       variant="secondary"
@@ -2472,7 +2654,7 @@ export function Workspace({
                       }
                     >
                       <Download size={16} />
-                      Export
+                      {t('workspace.export')}
                     </Button>
                   }
                 >
@@ -2484,12 +2666,12 @@ export function Workspace({
                         </span>
                         <div>
                           <div>
-                            <strong>{event.action.replaceAll('.', ' · ')}</strong>
+                            <strong>{display(event.action).replaceAll('.', ' · ')}</strong>
                             <time>
                               {new Date(event.createdAt).toLocaleString('en-IN', {
                                 timeZone: 'Asia/Kolkata',
                               })}{' '}
-                              IST
+                              {t('workspace.ist')}
                             </time>
                           </div>
                           <p>
@@ -2497,7 +2679,7 @@ export function Workspace({
                             <span className="mono">{event.entityId}</span>
                           </p>
                           <details>
-                            <summary>Inspect recorded state</summary>
+                            <summary>{t('workspace.inspectRecordedState')}</summary>
                             <pre>{JSON.stringify(event.metadata, null, 2)}</pre>
                           </details>
                         </div>
@@ -2509,24 +2691,31 @@ export function Workspace({
               {section === 'settings' && (
                 <div className="settings-grid">
                   <Panel
-                    title="Profile & authorization"
-                    subtitle="Access is resolved server-side in the operational workspace."
+                    title={t('workspace.profileAuthorization')}
+                    subtitle={t('workspace.accessIsResolvedServerSideInTheOperationalWorkspace')}
                   >
                     <div className="profile-heading">
                       <span className="avatar large">{actor.displayName.slice(0, 1)}</span>
                       <div>
-                        <h3>{mode === 'demo' ? 'Public demo viewer' : actor.displayName}</h3>
+                        <h3>
+                          {mode === 'demo' ? t('workspace.publicDemoViewer') : actor.displayName}
+                        </h3>
                         <p>
-                          {mode === 'demo' ? 'No authenticated operational access' : actor.email}
+                          {mode === 'demo'
+                            ? t('workspace.noAuthenticatedOperationalAccess')
+                            : actor.email}
                         </p>
                       </div>
                     </div>
-                    <Fact label="Workspace mode" value={mode} />
-                    <Fact label="Role" value={mode === 'demo' ? 'Read-only viewer' : actor.role} />
-                    <Fact label="Tenant" value={n.tenantId} />
-                    <Fact label="Source" value={data.source} />
-                    <Fact label="Fixed simulation clock" value={date(n.asOf)} />
-                    <Fact label="Data revision" value={String(n.revision)} />
+                    <Fact label={t('workspace.workspaceMode')} value={mode} />
+                    <Fact
+                      label={t('workspace.role')}
+                      value={mode === 'demo' ? 'Read-only viewer' : actor.role}
+                    />
+                    <Fact label={t('workspace.tenant')} value={n.tenantId} />
+                    <Fact label={t('workspace.source')} value={data.source} />
+                    <Fact label={t('workspace.fixedSimulationClock')} value={date(n.asOf)} />
+                    <Fact label={t('workspace.dataRevision')} value={String(n.revision)} />
                     {mode === 'operational' ? (
                       <Button
                         variant="secondary"
@@ -2548,58 +2737,58 @@ export function Workspace({
                         }}
                       >
                         <LogOut size={16} />
-                        Sign out securely
+                        {t('workspace.signOutSecurely')}
                       </Button>
                     ) : (
                       <Link className="btn btn-secondary" href="/login">
-                        Sign in with Google
+                        {t('workspace.signInWithGoogle')}
                       </Link>
                     )}
                   </Panel>
                   <div>
-                    <Panel title="Display preferences" subtitle="Saved only in this browser.">
+                    <Panel
+                      title={t('workspace.displayPreferences')}
+                      subtitle={t('workspace.savedOnlyInThisBrowser')}
+                    >
+                      <LanguageSwitcher />
                       <div className="theme-choices">
                         <button
                           className={theme === 'dark' ? 'selected' : ''}
                           aria-pressed={theme === 'dark'}
-                        onClick={() => changeTheme('dark')}
+                          onClick={() => changeTheme('dark')}
                         >
                           <Moon />
-                          Midnight
+                          {t('workspace.midnight')}
                         </button>
                         <button
                           className={theme === 'light' ? 'selected' : ''}
                           aria-pressed={theme === 'light'}
-                        onClick={() => changeTheme('light')}
+                          onClick={() => changeTheme('light')}
                         >
                           <Sun />
-                          Light
+                          {t('workspace.light')}
                         </button>
                       </div>
                     </Panel>
                     <Panel
-                      title="Simulation controls"
-                      subtitle="Rehearsal reset never affects protected operational data."
+                      title={t('workspace.simulationControls')}
+                      subtitle={t('workspace.rehearsalResetNeverAffectsProtectedOperationalData')}
                     >
                       {mode === 'lab' ? (
                         <>
                           <p>
-                            Reset browser inventory, proposals and audit to the original fixture.
-                            This cannot be undone in this rehearsal.
+                            {t('workspace.resetBrowserInventoryProposalsAndAuditToTheOriginal')}
                           </p>
                           <Button variant="danger" onClick={() => setResetOpen(true)}>
                             <RefreshCw size={16} />
-                            Reset browser rehearsal
+                            {t('workspace.resetBrowserRehearsal')}
                           </Button>
                         </>
                       ) : (
                         <>
-                          <p>
-                            The public demo is read-only. A disposable rehearsal supports isolated
-                            inventory and actor workflows.
-                          </p>
+                          <p>{t('workspace.thePublicDemoIsReadOnlyADisposableRehearsal')}</p>
                           <Link className="btn btn-secondary" href="/lab">
-                            Open browser rehearsal
+                            {t('workspace.openBrowserRehearsal')}
                           </Link>
                         </>
                       )}
@@ -2610,20 +2799,22 @@ export function Workspace({
             </motion.div>
             <footer className="workspace-footer">
               <span>
-                <ShieldCheck size={14} /> Supply-chain decision support. No clinical guidance.
+                <ShieldCheck size={14} />{' '}
+                {t('workspace.supplyChainDecisionSupportNoClinicalGuidance')}
               </span>
               <span>
-                Simulated data · as of {date(n.asOf)} · revision {n.revision}
+                {t('workspace.simulatedDataAsOf')} {date(n.asOf)} {t('workspace.revision')}{' '}
+                {n.revision}
               </span>
             </footer>
           </main>
         </div>
-        <nav className="mobile-bottom-nav" aria-label="Mobile navigation">
+        <nav className="mobile-bottom-nav" aria-label={t('workspace.mobileNavigation')}>
           {[
-            { key: 'overview', label: 'Overview', icon: LayoutDashboard },
-            { key: 'risks', label: 'Risks', icon: Activity },
-            { key: 'inventory', label: 'Inventory', icon: PackageCheck },
-            { key: 'transfers', label: 'Transfers', icon: Truck },
+            { key: 'overview', label: t('workspace.overview'), icon: LayoutDashboard },
+            { key: 'risks', label: t('workspace.risks'), icon: Activity },
+            { key: 'inventory', label: t('workspace.inventory'), icon: PackageCheck },
+            { key: 'transfers', label: t('workspace.transfers'), icon: Truck },
           ].map(({ key, label, icon: Icon }) => (
             <button
               key={key}
@@ -2644,16 +2835,16 @@ export function Workspace({
             }
           >
             <MoreHorizontal size={20} />
-            <span>More</span>
+            <span>{t('workspace.more')}</span>
           </button>
         </nav>
         <Modal
           open={mobileMenu}
           onClose={() => setMobileMenu(false)}
-          title="Your workspace"
-          description="All your intelligence and operations, in one place."
+          title={t('workspace.yourWorkspace')}
+          description={t('workspace.allYourIntelligenceAndOperationsInOnePlace')}
         >
-          <nav className="more-navigation" aria-label="All workspace destinations">
+          <nav className="more-navigation" aria-label={t('workspace.allWorkspaceDestinations')}>
             {navigation.map(({ key, label, icon: Icon }) => (
               <button
                 key={key}
@@ -2671,15 +2862,15 @@ export function Workspace({
         <Modal
           open={searchOpen}
           onClose={() => setSearchOpen(false)}
-          title="Find your next step"
-          description="Search workspace pages, medicines and facilities."
+          title={t('workspace.findYourNextStep')}
+          description={t('workspace.searchWorkspacePagesMedicinesAndFacilities')}
         >
           <label className="search-field command-search">
             <Search size={19} />
             <input
               data-autofocus="true"
-              aria-label="Search workspace pages and medicines"
-              placeholder="Try inventory, Medicine X, or Facility A…"
+              aria-label={t('workspace.searchWorkspacePagesAndMedicines')}
+              placeholder={t('workspace.tryInventoryMedicineXOrFacilityA')}
               value={navigationQuery}
               onChange={(e) => setNavigationQuery(e.target.value)}
             />
@@ -2728,7 +2919,7 @@ export function Workspace({
             {navigationQuery.trim() &&
               n.facilities
                 .filter((f) =>
-                  (f.name + ' Facility ' + f.code)
+                  (f.name + t('workspace.facility') + f.code)
                     .toLowerCase()
                     .includes(navigationQuery.toLowerCase()),
                 )
@@ -2744,7 +2935,9 @@ export function Workspace({
                     <Hospital size={19} />
                     <span>
                       {f.name}
-                      <small>Facility {f.code}</small>
+                      <small>
+                        {t('workspace.facility')} {f.code}
+                      </small>
                     </span>
                     <ArrowUpRight size={16} />
                   </button>
@@ -2757,13 +2950,13 @@ export function Workspace({
                 (m.name + ' ' + m.sku).toLowerCase().includes(navigationQuery.toLowerCase()),
               ) &&
               !n.facilities.some((f) =>
-                (f.name + ' Facility ' + f.code)
+                (f.name + t('workspace.facility') + f.code)
                   .toLowerCase()
                   .includes(navigationQuery.toLowerCase()),
               ) && (
                 <Empty
-                  title="No matching results"
-                  text="Try a page name, medicine, SKU or facility."
+                  title={t('workspace.noMatchingResults')}
+                  text={t('workspace.tryAPageNameMedicineSkuOrFacility')}
                 />
               )}
           </div>
@@ -2771,23 +2964,23 @@ export function Workspace({
         <Modal
           open={filtersOpen}
           onClose={() => setFiltersOpen(false)}
-          title="Refine your view"
-          description="Filters apply to the current workspace section."
+          title={t('workspace.refineYourView')}
+          description={t('workspace.filtersApplyToTheCurrentWorkspaceSection')}
         >
           <label className="form-label">
-            Facility
+            {t('workspace.facility')}
             <select
-              aria-label="Mobile filter by facility"
+              aria-label={t('workspace.mobileFilterByFacility')}
               value={facility}
               onChange={(e) => {
                 setFacility(e.target.value);
                 setPage(1);
               }}
             >
-              <option value="all">All facilities</option>
+              <option value="all">{t('workspace.allFacilities')}</option>
               {n.facilities.map((f) => (
                 <option key={f.id} value={f.id}>
-                  Facility {f.code}
+                  {t('workspace.facility')} {f.code}
                 </option>
               ))}
             </select>
@@ -2795,7 +2988,7 @@ export function Workspace({
           {section === 'risks' && (
             <>
               <label className="form-label">
-                Risk level
+                {t('workspace.riskLevel')}
                 <select
                   value={riskFilter}
                   onChange={(e) => {
@@ -2803,24 +2996,26 @@ export function Workspace({
                     setPage(1);
                   }}
                 >
-                  <option value="all">All risk levels</option>
+                  <option value="all">{t('workspace.allRiskLevels')}</option>
                   {['critical', 'high', 'monitor', 'stable', 'unknown'].map((level) => (
-                    <option key={level}>{level}</option>
+                    <option key={level} value={level}>
+                      {display(level)}
+                    </option>
                   ))}
                 </select>
               </label>
               <label className="form-label">
-                Sort by
+                {t('workspace.sortBy')}
                 <select value={sort} onChange={(e) => setSort(e.target.value)}>
-                  <option value="urgency">Urgency</option>
-                  <option value="name">Medicine name</option>
+                  <option value="urgency">{t('workspace.urgency')}</option>
+                  <option value="name">{t('workspace.medicineName')}</option>
                 </select>
               </label>
             </>
           )}
           <div className="modal-actions">
             <Button onClick={() => setFiltersOpen(false)}>
-              Show results <Check size={16} />
+              {t('workspace.showResults')} <Check size={16} />
             </Button>
             <Button
               variant="secondary"
@@ -2831,7 +3026,7 @@ export function Workspace({
                 setPage(1);
               }}
             >
-              Reset filters
+              {t('workspace.resetFilters')}
             </Button>
           </div>
         </Modal>
@@ -2840,56 +3035,59 @@ export function Workspace({
           onClose={() => setSelectedRisk(null)}
           title={
             selectedRisk
-              ? `${medicineName(selectedRisk.medicineId)} · Facility ${facilityCode(selectedRisk.facilityId)}`
-              : 'Forecast evidence'
+              ? t('workspace.v0FacilityV1', {
+                  v0: medicineName(selectedRisk.medicineId),
+                  v1: facilityCode(selectedRisk.facilityId),
+                })
+              : t('workspace.forecastEvidence')
           }
-          description="Every projection traces to observations, batches, receipts and explicit assumptions."
+          description={t('workspace.everyProjectionTracesToObservationsBatchesReceiptsAndExplicit')}
           wide
         >
           {selectedRisk && (
             <>
               <div className="drawer-kpis">
-                <Fact label="Usable on hand" value={number(selectedRisk.onHand)} />
-                <Fact label="Daily demand" value={number(selectedRisk.demand.daily, 3)} />
-                <Fact label="Projected stockout" value={date(selectedRisk.stockoutDate)} />
+                <Fact label={t('workspace.usableOnHand')} value={number(selectedRisk.onHand)} />
                 <Fact
-                  label="Unmet units / safety reserve"
+                  label={t('workspace.dailyDemand')}
+                  value={number(selectedRisk.demand.daily, 3)}
+                />
+                <Fact
+                  label={t('workspace.projectedStockout')}
+                  value={date(selectedRisk.stockoutDate)}
+                />
+                <Fact
+                  label={t('workspace.unmetUnitsSafetyReserve')}
                   value={`${number(selectedRisk.shortage)} / ${number(selectedRisk.safetyStock)}`}
                 />
               </div>
               <ForecastChart risk={selectedRisk} network={n} />
-              <h3>Observed consumption</h3>
+              <h3>{t('workspace.observedConsumption')}</h3>
               <DemandHistory risk={selectedRisk} network={n} />
               <div className="evidence-formula">
-                <h4>Calculation evidence</h4>
-                <p>
-                  EWMA: d[t] = 0.35 × x[t] + 0.65 × d[t−1]. Initial value is the first valid
-                  observation.
-                </p>
+                <h4>{t('workspace.calculationEvidence')}</h4>
+                <p>{t('workspace.ewmaDT035XT065')}</p>
                 <Fact
-                  label="EWMA / selected baseline"
-                  value={`${number(selectedRisk.demand.weightedDaily, 3)} / ${selectedRisk.demand.method}`}
+                  label={t('workspace.ewmaSelectedBaseline')}
+                  value={`${number(selectedRisk.demand.weightedDaily, 3)} / ${display(selectedRisk.demand.method)}`}
                 />
                 <Fact
-                  label="7-day / 28-day means"
+                  label={t('workspace.7Day28DayMeans')}
                   value={`${number(selectedRisk.demand.mean7, 3)} / ${number(selectedRisk.demand.mean28, 3)}`}
                 />
                 <Fact
-                  label="Observations / missing / censored"
+                  label={t('workspace.observationsMissingCensored')}
                   value={`${selectedRisk.demand.observations} / ${selectedRisk.demand.missingDays} / ${selectedRisk.demand.censoredDays}`}
                 />
+                <p>{t('workspace.demandUsesCumulativeIntegerRoundingEachDayConfirmedInbound')}</p>
                 <p>
-                  Demand uses cumulative integer rounding. Each day: confirmed inbound, remove
-                  expired stock, consume earliest-expiry batches, record unmet demand. Expiry date
-                  is the last usable day. Reserved stock is excluded from available supply.
-                </p>
-                <p>
-                  {selectedRisk.demand.uncertainty.kind} · daily lower{' '}
-                  {number(selectedRisk.demand.uncertainty.low, 2)} / upper{' '}
-                  {number(selectedRisk.demand.uncertainty.high, 2)}. Not a guaranteed interval.
+                  {display(selectedRisk.demand.uncertainty.kind)} {t('workspace.dailyLower')}{' '}
+                  {number(selectedRisk.demand.uncertainty.low, 2)} {t('workspace.upper')}{' '}
+                  {number(selectedRisk.demand.uncertainty.high, 2)}
+                  {t('workspace.notAGuaranteedInterval')}
                 </p>
               </div>
-              <h4>Inbound timeline</h4>
+              <h4>{t('workspace.inboundTimeline')}</h4>
               {n.receipts
                 .filter(
                   (r) =>
@@ -2898,12 +3096,16 @@ export function Workspace({
                 )
                 .map((r) => (
                   <p key={r.id}>
-                    {date(r.expectedAt)} · {r.quantity} units · {r.status} (
-                    {r.status === 'delayed' ? 'excluded from baseline' : 'confirmed only'})
+                    {date(r.expectedAt)} · {r.quantity} {t('workspace.units2')} {display(r.status)}{' '}
+                    (
+                    {r.status === 'delayed'
+                      ? t('workspace.excludedFromBaseline')
+                      : t('workspace.confirmedOnly')}
+                    )
                   </p>
                 ))}
               <details>
-                <summary>Input record IDs and model validation</summary>
+                <summary>{t('workspace.inputRecordIdsAndModelValidation')}</summary>
                 <p className="mono">{selectedRisk.evidenceIds.join(' · ')}</p>
                 <pre>{JSON.stringify(selectedRisk.demand.scores, null, 2)}</pre>
               </details>
@@ -2914,7 +3116,7 @@ export function Workspace({
                     nav('redistribution');
                   }}
                 >
-                  Review feasible redistribution
+                  {t('workspace.reviewFeasibleRedistribution')}
                 </Button>
                 <Button
                   variant="secondary"
@@ -2924,7 +3126,7 @@ export function Workspace({
                     nav('intelligence');
                   }}
                 >
-                  Explain decision
+                  {t('workspace.explainDecision')}
                 </Button>
               </div>
             </>
@@ -2933,8 +3135,10 @@ export function Workspace({
         <Modal
           open={!!candidate}
           onClose={() => setCandidate(null)}
-          title="Review proposed allocation"
-          description="Constraint-checked recommendation. Submission reserves stock; two distinct approvals are required."
+          title={t('workspace.reviewProposedAllocation')}
+          description={t(
+            'workspace.constraintCheckedRecommendationSubmissionReservesStockTwoDistinctApprovals',
+          )}
           wide
         >
           {candidate && (
@@ -2945,44 +3149,45 @@ export function Workspace({
                 </span>
                 <div>
                   <h3>
-                    {medicineName(candidate.medicineId)} · {candidate.quantity} units
+                    {medicineName(candidate.medicineId)} · {candidate.quantity}{' '}
+                    {t('workspace.units')}
                   </h3>
                   <p>
-                    Facility {facilityCode(candidate.donor)} to Facility{' '}
-                    {facilityCode(candidate.receiver)}
+                    {t('workspace.facility')} {facilityCode(candidate.donor)}{' '}
+                    {t('workspace.toFacility')} {facilityCode(candidate.receiver)}
                   </p>
                 </div>
-                <span className="badge stable">Feasible</span>
+                <span className="badge stable">{t('workspace.feasible')}</span>
               </div>
               <div className="candidate-evidence">
                 <Fact
-                  label="Batch lot"
+                  label={t('workspace.batchLot')}
                   value={
                     n.batches.find((b) => b.id === candidate.batchId)?.lot || candidate.batchId
                   }
                 />
                 <Fact
-                  label="Expiry · last usable day"
+                  label={t('workspace.expiryLastUsableDay')}
                   value={date(n.batches.find((b) => b.id === candidate.batchId)?.expiryDate)}
                 />
                 <Fact
-                  label="Estimated arrival"
+                  label={t('workspace.estimatedArrival')}
                   value={`${date(candidate.arrivalDate)} · ${number(candidate.durationHours, 1)} h`}
                 />
                 <Fact
-                  label="Distance / estimated cost"
+                  label={t('workspace.distanceEstimatedCost')}
                   value={`${candidate.distanceKm} km / ${money(candidate.cost)}`}
                 />
                 <Fact
-                  label="Donor ending stock / required reserve"
+                  label={t('workspace.donorEndingStockRequiredReserve')}
                   value={`${candidate.donorReserveAfter} / ${candidate.requiredReserve} units`}
                 />
                 <Fact
-                  label="Receiver unmet demand before / after"
+                  label={t('workspace.receiverUnmetDemandBeforeAfter')}
                   value={`${candidate.receiverBefore} / ${candidate.receiverAfter} units`}
                 />
                 <Fact
-                  label="Potential expiry units saved"
+                  label={t('workspace.potentialExpiryUnitsSaved')}
                   value={String(candidate.avoidedExpiry)}
                 />
               </div>
@@ -2990,18 +3195,17 @@ export function Workspace({
                 {candidate.reasons.map((r) => (
                   <li key={r}>
                     <CheckCircle2 size={17} />
-                    {r}
+                    {display(r)}
                   </li>
                 ))}
               </ul>
               <p className="caption">
-                Arrival, cost and locations are simulated. Ranking uses a greedy heuristic. All
-                constraints are revalidated at submission, approval and dispatch.
+                {t('workspace.arrivalCostAndLocationsAreSimulatedRankingUsesA')}
               </p>
               <div className="modal-actions">
                 {mode === 'demo' ? (
                   <Link className="btn btn-primary" href="/lab/redistribution">
-                    Try proposal workflow in browser rehearsal
+                    {t('workspace.tryProposalWorkflowInBrowserRehearsal')}
                   </Link>
                 ) : (
                   <Button
@@ -3022,11 +3226,11 @@ export function Workspace({
                     }
                   >
                     {busy ? <LoaderCircle className="spin" size={16} /> : <ShieldCheck size={16} />}
-                    Submit for simulated approval
+                    {t('workspace.submitForSimulatedApproval')}
                   </Button>
                 )}
                 <Button variant="secondary" onClick={() => setCandidate(null)}>
-                  Close review
+                  {t('workspace.closeReview')}
                 </Button>
               </div>
             </>
@@ -3035,13 +3239,15 @@ export function Workspace({
         <Modal
           open={!!batchEdit}
           onClose={() => setBatchEdit(null)}
-          title={batchEdit?.lot ? 'Edit inventory batch' : 'Add inventory batch'}
-          description="Whole dispensing units and integer minor currency units. Existing lot identity is fixed."
+          title={
+            batchEdit?.lot ? t('workspace.editInventoryBatch') : t('workspace.addInventoryBatch')
+          }
+          description={t('workspace.wholeDispensingUnitsAndIntegerMinorCurrencyUnitsExisting')}
         >
           {batchEdit && (
             <form className="batch-form" onSubmit={saveBatch}>
               <label className="form-label">
-                Facility
+                {t('workspace.facility')}
                 <select
                   name="facilityId"
                   defaultValue={batchEdit.facilityId}
@@ -3049,7 +3255,7 @@ export function Workspace({
                 >
                   {n.facilities.map((f) => (
                     <option key={f.id} value={f.id}>
-                      Facility {f.code}
+                      {t('workspace.facility')} {f.code}
                     </option>
                   ))}
                 </select>
@@ -3058,7 +3264,7 @@ export function Workspace({
                 )}
               </label>
               <label className="form-label">
-                Medicine
+                {t('workspace.medicine')}
                 <select
                   name="medicineId"
                   defaultValue={batchEdit.medicineId}
@@ -3075,7 +3281,7 @@ export function Workspace({
                 )}
               </label>
               <label className="form-label">
-                Lot identifier
+                {t('workspace.lotIdentifier')}
                 <input
                   name="lot"
                   defaultValue={batchEdit.lot}
@@ -3086,7 +3292,7 @@ export function Workspace({
               </label>
               <div className="form-grid">
                 <label className="form-label">
-                  On-hand units
+                  {t('workspace.onHandUnits')}
                   <input
                     name="onHand"
                     type="number"
@@ -3097,7 +3303,7 @@ export function Workspace({
                   />
                 </label>
                 <label className="form-label">
-                  Unit cost (paise)
+                  {t('workspace.unitCostPaise')}
                   <input
                     name="unitCost"
                     type="number"
@@ -3109,18 +3315,18 @@ export function Workspace({
                 </label>
               </div>
               <label className="form-label">
-                Expiry date (last usable day)
+                {t('workspace.expiryDateLastUsableDay')}
                 <input type="date" name="expiryDate" defaultValue={batchEdit.expiryDate} required />
               </label>
               <label className="form-label">
-                Status
+                {t('workspace.status')}
                 <select name="status" defaultValue={batchEdit.status}>
-                  <option value="usable">Usable</option>
-                  <option value="quarantined">Quarantined</option>
+                  <option value="usable">{t('workspace.usable')}</option>
+                  <option value="quarantined">{t('workspace.quarantined')}</option>
                 </select>
               </label>
               <Button type="submit" disabled={busy}>
-                Save batch and recalculate
+                {t('workspace.saveBatchAndRecalculate')}
               </Button>
             </form>
           )}
@@ -3128,16 +3334,16 @@ export function Workspace({
         <Modal
           open={importOpen}
           onClose={() => setImportOpen(false)}
-          title="Import batch inventory"
-          description="Preview validates fields, scope, identities and revision before a commit. Maximum 500 rows."
+          title={t('workspace.importBatchInventory')}
+          description={t('workspace.previewValidatesFieldsScopeIdentitiesAndRevisionBeforeA')}
           wide
         >
           <p className="caption">
-            Columns: id,facilityId,medicineId,lot,expiryDate,onHand,unitCost,status
+            {t('workspace.columnsIdFacilityidMedicineidLotExpirydateOnhandUnitcostStatus')}
           </p>
           <textarea
             className="csv-input"
-            aria-label="CSV inventory data"
+            aria-label={t('workspace.csvInventoryData')}
             value={csv}
             onChange={(e) => {
               setCsv(e.target.value);
@@ -3147,30 +3353,35 @@ export function Workspace({
           />
           <div className="modal-actions">
             <Button variant="secondary" disabled={busy || !csv.trim()} onClick={csvPreview}>
-              Validate and preview
+              {t('workspace.validateAndPreview')}
             </Button>
             {preview && (
               <Button
                 disabled={busy || preview.errors.length > 0 || preview.rows.length === 0}
                 onClick={csvCommit}
               >
-                Commit {preview.rows.length} validated rows
+                {t('workspace.commit')} {preview.rows.length} {t('workspace.validatedRows')}
               </Button>
             )}
           </div>
           {preview && (
             <div className="import-results">
               <p>
-                {preview.rows.length} valid rows · {preview.errors.length} errors · revision{' '}
-                {preview.revision}
+                {preview.rows.length} {t('workspace.validRows')} {preview.errors.length}{' '}
+                {t('workspace.errorsRevision')} {preview.revision}
               </p>
               {preview.errors.map((e) => (
                 <p key={e.row} className="text-rose">
-                  Row {e.row}: {e.message}
+                  {t('workspace.row')} {e.row}: {display(e.message)}
                 </p>
               ))}
               {table(
-                ['Lot', 'Facility', 'Medicine', 'Units'],
+                [
+                  t('workspace.lot'),
+                  t('workspace.facility'),
+                  t('workspace.medicine'),
+                  t('workspace.units3'),
+                ],
                 preview.rows
                   .slice(0, 10)
                   .map((b) => [b.lot, b.facilityId, b.medicineId, String(b.onHand)]),
@@ -3181,8 +3392,8 @@ export function Workspace({
         <Modal
           open={resetOpen}
           onClose={() => setResetOpen(false)}
-          title="Reset browser rehearsal?"
-          description="This replaces only disposable browser inventory, proposals and audit with the original synthetic fixture."
+          title={t('workspace.resetBrowserRehearsal2')}
+          description={t('workspace.thisReplacesOnlyDisposableBrowserInventoryProposalsAndAudit')}
         >
           <div className="modal-actions">
             <Button
@@ -3195,10 +3406,10 @@ export function Workspace({
                 notify('Browser rehearsal reset to the original fixture.');
               }}
             >
-              Reset rehearsal
+              {t('workspace.resetRehearsal')}
             </Button>
             <Button variant="secondary" onClick={() => setResetOpen(false)}>
-              Keep current rehearsal
+              {t('workspace.keepCurrentRehearsal')}
             </Button>
           </div>
         </Modal>
@@ -3266,10 +3477,11 @@ function Metric({
   );
 }
 function Fact({ label, value }: { label: string; value: string }) {
+  const { display } = useLocale();
   return (
     <div className="fact">
       <span>{label}</span>
-      <strong>{value}</strong>
+      <strong>{display(value)}</strong>
     </div>
   );
 }
@@ -3295,6 +3507,7 @@ function Empty({ title, text, icon }: { title: string; text: string; icon?: Reac
 }
 
 function Counter({ value }: { value: string }) {
+  const { number } = useLocale();
   const ref = useRef<HTMLSpanElement>(null),
     reduced = useReducedMotion();
   useEffect(() => {
@@ -3314,6 +3527,6 @@ function Counter({ value }: { value: string }) {
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [value, reduced]);
+  }, [value, reduced, number]);
   return <span ref={ref}>{value}</span>;
 }

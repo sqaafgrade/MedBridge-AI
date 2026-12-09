@@ -1,11 +1,16 @@
 'use client';
+import { useLocale } from '@/components/locale-provider';
 import { Button } from '@/components/ui/button';
+import { LanguageSwitcher } from '@/components/language-switcher';
 export default function ErrorPage({ reset }: { reset: () => void }) {
+  const { t } = useLocale();
+
   return (
     <main className="error-page">
-      <h1>We couldn’t load this view.</h1>
-      <p>Check your connection and retry. Your inventory has not been changed.</p>
-      <Button onClick={reset}>Retry</Button>
+      <LanguageSwitcher />
+      <h1>{t('app.weCouldnTLoadThisView')}</h1>
+      <p>{t('app.checkYourConnectionAndRetryYourInventoryHasNot')}</p>
+      <Button onClick={reset}>{t('app.retry')}</Button>
     </main>
   );
 }

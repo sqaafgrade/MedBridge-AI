@@ -1,4 +1,5 @@
 'use client';
+import { useLocale } from '@/components/locale-provider';
 import {
   Area,
   ComposedChart,
@@ -16,7 +17,6 @@ import {
 import { Forecast, forecastPair } from '@/lib/compute/stockout';
 import { Network } from '@/lib/domain';
 import { useReducedMotion } from 'motion/react';
-import { date, number } from '@/lib/format';
 import { useId } from 'react';
 const tooltipStyle = {
   background: 'var(--panel)',
@@ -28,6 +28,8 @@ const tooltipStyle = {
   padding: '12px 16px',
 };
 export function ForecastChart({ risk, network }: { risk: Forecast; network: Network }) {
+  const { t, display, date, number } = useLocale();
+
   const reduced = useReducedMotion();
   const fillId = useId();
   const lower = forecastPair(network, risk.facilityId, risk.medicineId, risk.horizon, {
@@ -52,7 +54,7 @@ export function ForecastChart({ risk, network }: { risk: Forecast; network: Netw
       <div
         className="chart-container"
         role="img"
-        aria-label="Daily projected usable stock, unmet demand and demand scenario range. Exact values are available below."
+        aria-label={t('charts.dailyProjectedUsableStockUnmetDemandAndDemandScenario')}
       >
         <ResponsiveContainer width="100%" height="100%">
           <ComposedChart data={rows} margin={{ left: -15, right: 16, top: 15, bottom: 0 }}>
@@ -64,7 +66,7 @@ export function ForecastChart({ risk, network }: { risk: Forecast; network: Netw
                 patternUnits="userSpaceOnUse"
                 patternTransform="rotate(35)"
               >
-                <rect width="7" height="7" fill="var(--lavender)" fillOpacity="0.45" />
+                <rect width="7" height="7" fill="var(--highlight-blue)" fillOpacity="0.45" />
                 <line
                   x1="0"
                   x2="0"
@@ -79,13 +81,14 @@ export function ForecastChart({ risk, network }: { risk: Forecast; network: Netw
             <CartesianGrid stroke="var(--grid)" vertical={false} strokeDasharray="5 6" />
             <XAxis
               dataKey="date"
-              tickFormatter={(v) => new Date(v).getUTCDate().toString()}
+              tickFormatter={(v) => number(new Date(v).getUTCDate())}
               tickLine={false}
               axisLine={false}
               minTickGap={35}
               tick={{ fill: 'var(--muted)', fontSize: 11 }}
             />
             <YAxis
+              tickFormatter={(value) => number(Number(value))}
               tickLine={false}
               axisLine={false}
               tick={{ fill: 'var(--muted)', fontSize: 11 }}
@@ -95,9 +98,14 @@ export function ForecastChart({ risk, network }: { risk: Forecast; network: Netw
               itemStyle={{ color: 'var(--text)' }}
               cursor={{ stroke: 'var(--chart-ink)', strokeDasharray: '3 4' }}
               labelFormatter={(v) => date(String(v))}
+              formatter={(value) =>
+                Array.isArray(value)
+                  ? value.map((entry) => number(Number(entry))).join('–')
+                  : number(Number(value))
+              }
             />
             <Area
-              name="Demand scenario stock range"
+              name={t('charts.scenarioStockRange')}
               dataKey="band"
               stroke="none"
               fill={`url(#${fillId})`}
@@ -105,23 +113,23 @@ export function ForecastChart({ risk, network }: { risk: Forecast; network: Netw
               isAnimationActive={!reduced}
             />
             <Area
-              name="Projected usable stock"
+              name={t('charts.projectedStock')}
               dataKey="stock"
               stroke="var(--chart-ink)"
               strokeWidth={2.5}
-              fill="var(--green)"
+              fill="var(--success-bg)"
               fillOpacity={0.5}
               isAnimationActive={!reduced}
               animationDuration={220}
               activeDot={{
                 r: 5,
-                fill: 'var(--lavender)',
+                fill: 'var(--highlight-blue)',
                 stroke: 'var(--chart-ink)',
                 strokeWidth: 2,
               }}
             />
             <Line
-              name="Unmet daily demand"
+              name={t('charts.unmetDailyDemand')}
               dataKey="unmet"
               stroke="var(--risk-line)"
               strokeWidth={2}
@@ -135,33 +143,33 @@ export function ForecastChart({ risk, network }: { risk: Forecast; network: Netw
       <div className="forecast-legend">
         <span>
           <i className="dot teal" />
-          Usable stock
+          {t('workspace.usableStock')}
         </span>
         <span>
           <i className="dot rose" />
-          Unmet daily demand
+          {t('charts.unmetDailyDemand')}
         </span>
         <span>
           <i className="scenario-key" />
-          Demand scenario range
+          {t('charts.demandScenarioRange')}
         </span>
       </div>
       <p className="caption">
-        {risk.demand.uncertainty.kind}. Band uses low/high daily-demand scenarios; it is not a
-        calibrated multi-day confidence interval. As of {date(network.asOf)}.
+        {display(risk.demand.uncertainty.kind)}
+        {t('charts.bandUsesLowHighDailyDemandScenariosItIs')} {date(network.asOf)}.
       </p>
       <details className="chart-data">
-        <summary>View accessible forecast data</summary>
+        <summary>{t('charts.viewAccessibleForecastData')}</summary>
         <div className="table-scroll">
           <table>
             <thead>
               <tr>
-                <th>Date</th>
-                <th>Demand</th>
-                <th>Stock</th>
-                <th>Unmet</th>
-                <th>Scenario stock low</th>
-                <th>Scenario stock high</th>
+                <th>{t('charts.date')}</th>
+                <th>{t('charts.demand')}</th>
+                <th>{t('charts.stock')}</th>
+                <th>{t('charts.unmet')}</th>
+                <th>{t('charts.scenarioStockLow')}</th>
+                <th>{t('charts.scenarioStockHigh')}</th>
               </tr>
             </thead>
             <tbody>
@@ -183,6 +191,8 @@ export function ForecastChart({ risk, network }: { risk: Forecast; network: Netw
   );
 }
 export function DemandHistory({ risk, network }: { risk: Forecast; network: Network }) {
+  const { t, display, number, date } = useLocale();
+
   const reduced = useReducedMotion();
   const data = network.consumption
     .filter((c) => c.facilityId === risk.facilityId && c.medicineId === risk.medicineId)
@@ -195,6 +205,7 @@ export function DemandHistory({ risk, network }: { risk: Forecast; network: Netw
           <LineChart data={data} margin={{ left: -25, right: 10 }}>
             <XAxis dataKey="date" hide />
             <YAxis
+              tickFormatter={(value) => number(Number(value))}
               axisLine={false}
               tickLine={false}
               tick={{ fill: 'var(--muted)', fontSize: 11 }}
@@ -203,14 +214,20 @@ export function DemandHistory({ risk, network }: { risk: Forecast; network: Netw
               contentStyle={tooltipStyle}
               itemStyle={{ color: 'var(--text)' }}
               labelFormatter={(v) => date(String(v))}
+              formatter={(value) => number(Number(value))}
             />
             <Line
               dataKey="units"
-              name="Observed daily units"
+              name={t('charts.observedDaily')}
               stroke="var(--chart-ink)"
               strokeWidth={2.5}
-              dot={{ r: 2.5, fill: 'var(--lavender)', stroke: 'var(--chart-ink)', strokeWidth: 1 }}
-              activeDot={{ r: 5, fill: 'var(--lavender)', strokeWidth: 2 }}
+              dot={{
+                r: 2.5,
+                fill: 'var(--highlight-blue)',
+                stroke: 'var(--chart-ink)',
+                strokeWidth: 1,
+              }}
+              activeDot={{ r: 5, fill: 'var(--highlight-blue)', strokeWidth: 2 }}
               connectNulls={false}
               isAnimationActive={!reduced}
               animationDuration={220}
@@ -219,26 +236,26 @@ export function DemandHistory({ risk, network }: { risk: Forecast; network: Netw
         </ResponsiveContainer>
       </div>
       <p className="caption">
-        28-day observed history · {number(risk.demand.missingDays)} missing days · gaps are not zero
-        consumption.
+        {t('charts.28DayObservedHistory')} {number(risk.demand.missingDays)}{' '}
+        {t('charts.missingDaysGapsAreNotZeroConsumption')}
       </p>
       <details className="chart-data">
-        <summary>View observed consumption data</summary>
+        <summary>{t('charts.viewObservedConsumptionData')}</summary>
         <div className="table-scroll">
           <table>
             <thead>
               <tr>
-                <th>Date</th>
-                <th>Observed units</th>
-                <th>Quality flag</th>
+                <th>{t('charts.date')}</th>
+                <th>{t('charts.observedUnits')}</th>
+                <th>{t('charts.qualityFlag')}</th>
               </tr>
             </thead>
             <tbody>
               {data.map((c) => (
                 <tr key={c.id}>
                   <td>{date(c.date)}</td>
-                  <td>{c.units === null ? 'Missing' : number(c.units, 2)}</td>
-                  <td>{c.qualityFlag}</td>
+                  <td>{c.units === null ? t('charts.missing') : number(c.units, 2)}</td>
+                  <td>{display(c.qualityFlag)}</td>
                 </tr>
               ))}
             </tbody>
@@ -258,23 +275,25 @@ export function ImpactComparison({
   redistributed: number;
   combined: number;
 }) {
+  const { t, number } = useLocale();
+
   const reduced = useReducedMotion();
   const patternId = useId();
   const data = [
-    { name: 'No action', units: baseline, fill: `url(#${patternId})` },
-    { name: 'Redistribution', units: redistributed, fill: 'var(--lavender)' },
-    { name: 'With procurement', units: combined, fill: 'var(--green)' },
+    { name: t('workspace.noAction'), units: baseline, fill: `url(#${patternId})` },
+    { name: t('shared.redistribution'), units: redistributed, fill: 'var(--highlight-blue)' },
+    { name: t('shared.withProcurement'), units: combined, fill: 'var(--success-bg)' },
   ];
   return (
     <div className="impact-chart-wrap">
       <div className="impact-chart-label">
-        <span>Projected unmet demand</span>
-        <span>Units · lower is better</span>
+        <span>{t('workspace.projectedUnmetDemand')}</span>
+        <span>{t('charts.unitsLowerIsBetter')}</span>
       </div>
       <div
         className="impact-chart"
         role="img"
-        aria-label="Projected unmet demand by intervention. Exact values appear in the comparison table."
+        aria-label={t('charts.projectedUnmetDemandByInterventionExactValuesAppearIn')}
       >
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={data} margin={{ top: 18, right: 18, left: 0, bottom: 0 }} barSize={64}>
@@ -286,7 +305,7 @@ export function ImpactComparison({
                 patternUnits="userSpaceOnUse"
                 patternTransform="rotate(35)"
               >
-                <rect width="6" height="6" fill="var(--pink)" />
+                <rect width="6" height="6" fill="var(--danger-bg)" />
                 <line
                   x1="0"
                   x2="0"
@@ -316,11 +335,11 @@ export function ImpactComparison({
               contentStyle={tooltipStyle}
               itemStyle={{ color: 'var(--text)' }}
               cursor={{ fill: 'var(--panel2)' }}
-              formatter={(value) => [number(Number(value)), 'Unmet units']}
+              formatter={(value) => [number(Number(value)), t('charts.unmetUnits')]}
             />
             <Bar
               dataKey="units"
-              name="Projected unmet units"
+              name={t('workspace.projectedUnmetUnits2')}
               radius={[10, 10, 0, 0]}
               stroke="var(--chart-ink)"
               strokeWidth={1.5}

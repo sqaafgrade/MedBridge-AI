@@ -1,4 +1,5 @@
 'use client';
+import { useLocale } from '@/components/locale-provider';
 import { Network } from '@/lib/domain';
 import { Forecast } from '@/lib/compute/stockout';
 import { Candidate } from '@/lib/compute/redistribution';
@@ -14,6 +15,8 @@ export function NetworkGraph({
   candidates?: Candidate[];
   onSelect?: (id: string) => void;
 }) {
+  const { t, display } = useLocale();
+
   const [selected, setSelected] = useState('fac-a');
   const gridId = useId();
   const points = [
@@ -28,8 +31,8 @@ export function NetworkGraph({
     <div className="network-graph">
       <svg
         viewBox="0 0 680 380"
-        role="img"
-        aria-label="Fictional healthcare network with modeled transfer routes"
+        role="group"
+        aria-label={t('network.fictionalHealthcareNetworkWithModeledTransferRoutes')}
       >
         <defs>
           <pattern id={gridId} width="24" height="24" patternUnits="userSpaceOnUse">
@@ -75,7 +78,10 @@ export function NetworkGraph({
               className="network-node"
               role="button"
               tabIndex={0}
-              aria-label={`Facility ${f.code}: ${critical ? 'critical risk' : 'network facility'}`}
+              aria-label={t('network.facilityV0V1', {
+                v0: f.code,
+                v1: display(critical ? 'critical risk' : 'network facility'),
+              })}
               aria-pressed={selected === f.id}
               onClick={() => {
                 setSelected(f.id);
@@ -102,10 +108,10 @@ export function NetworkGraph({
                 strokeLinecap="round"
               />
               <text x={p.x + 30} y={p.y - 3} className="node-label">
-                Facility {f.code}
+                {t('workspace.facility')} {f.code}
               </text>
               <text x={p.x + 30} y={p.y + 15} className="node-sublabel">
-                {critical ? 'Supply review' : 'Network node'}
+                {critical ? t('network.supplyReview') : t('network.networkNode')}
               </text>
               <circle
                 cx={p.x}
@@ -119,21 +125,21 @@ export function NetworkGraph({
           ) : null;
         })}
         <text x="490" y="350" className="map-label">
-          SIMULATED LOCATIONS
+          {t('network.simulatedLocations')}
         </text>
       </svg>
       <div className="map-legend">
         <span>
           <i className="dot teal" />
-          Facility
+          {t('workspace.facility')}
         </span>
         <span>
           <i className="dot rose" />
-          Critical risk
+          {t('network.criticalRisk')}
         </span>
         <span>
           <i className="line-key" />
-          Proposed route
+          {t('network.proposedRoute')}
         </span>
       </div>
     </div>

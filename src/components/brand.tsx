@@ -1,7 +1,11 @@
+'use client';
+import { useLocale } from '@/components/locale-provider';
 import Link from 'next/link';
 export function Brand({ compact = false }: { compact?: boolean }) {
+  const { t } = useLocale();
+
   return (
-    <Link href="/" className="brand" aria-label="MedBridge AI home">
+    <Link href="/" className="brand" aria-label={t('brand.medbridgeAiHome')}>
       <span className="brand-icon">
         <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
           <path
@@ -16,7 +20,8 @@ export function Brand({ compact = false }: { compact?: boolean }) {
       </span>
       {!compact && (
         <span>
-          MedBridge<span className="brand-ai"> AI</span>
+          {t('brand.medbridge')}
+          <span className="brand-ai"> {t('brand.ai')}</span>
         </span>
       )}
     </Link>

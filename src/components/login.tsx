@@ -1,4 +1,6 @@
 'use client';
+import { LanguageSwitcher } from './language-switcher';
+import { useLocale } from '@/components/locale-provider';
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -15,6 +17,8 @@ import { Button } from './ui/button';
 import { ShieldCheck, LoaderCircle } from 'lucide-react';
 const subscribe = () => () => {};
 export function Login() {
+  const { t, display } = useLocale();
+
   const router = useRouter();
   const ready = useSyncExternalStore(
     subscribe,
@@ -62,7 +66,7 @@ export function Login() {
     setBusy(true);
     setError('');
     try {
-      if (!navigator.onLine) throw Error('You appear to be offline. Reconnect and try again.');
+      if (!navigator.onLine) throw Error(t('login.youAppearToBeOfflineReconnectAndTryAgain'));
       const auth = await firebaseClient(),
         provider = new GoogleAuthProvider();
       provider.setCustomParameters({ prompt: 'select_account' });
@@ -79,15 +83,13 @@ export function Login() {
           return;
         }
         if (code === 'auth/popup-closed-by-user')
-          throw Error('Sign-in was cancelled. You can try again.');
+          throw Error(t('login.signInWasCancelledYouCanTryAgain'));
         if (code === 'auth/unauthorized-domain')
-          throw Error(
-            'This domain is not authorized for Google sign-in. Contact your administrator.',
-          );
+          throw Error(t('login.thisDomainIsNotAuthorizedForGoogleSignIn'));
         throw e;
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Google sign-in failed. Please retry.');
+      setError(e instanceof Error ? e.message : t('login.googleSignInFailedPleaseRetry'));
     } finally {
       setBusy(false);
     }
@@ -97,34 +99,30 @@ export function Login() {
       <div className="login-story">
         <Brand />
         <div>
-          <span className="eyebrow">A CLEARER VIEW OF WHAT COMES NEXT</span>
+          <span className="eyebrow">{t('login.aClearerViewOfWhatComesNext')}</span>
           <h1>
-            Better balance.
+            {t('login.betterBalance')}
             <br />
-            Better prepared.
+            {t('login.betterPrepared')}
           </h1>
-          <p>
-            Supply intelligence that connects your healthcare network, with evidence behind every
-            recommendation.
-          </p>
+          <p>{t('login.supplyIntelligenceThatConnectsYourHealthcareNetworkWithEvidence')}</p>
           <div className="login-lines">
             <i />
             <i />
             <i />
           </div>
         </div>
-        <small>Predict Shortages. Prevent Waste. Protect Lives.</small>
+        <small>{t('login.predictShortagesPreventWasteProtectLives')}</small>
       </div>
       <div className="login-form">
+        <LanguageSwitcher />
         <Link href="/" className="text-link">
-          Back to MedBridge AI
+          {t('login.backToMedbridgeAi')}
         </Link>
         <div>
-          <span className="eyebrow">YOUR NETWORK, CONNECTED</span>
-          <h2>Welcome to MedBridge.</h2>
-          <p>
-            Sign in with your authorized Google account to access your organization’s workspace.
-          </p>
+          <span className="eyebrow">{t('login.yourNetworkConnected')}</span>
+          <h2>{t('login.welcomeToMedbridge')}</h2>
+          <p>{t('login.signInWithYourAuthorizedGoogleAccountToAccess')}</p>
           <Button
             className="google-login"
             variant="secondary"
@@ -133,36 +131,37 @@ export function Login() {
           >
             {busy ? <LoaderCircle className="spin" size={18} /> : <GoogleMark />}
             {!ready
-              ? 'Preparing sign-in…'
+              ? t('login.preparingSignIn')
               : busy
-                ? 'Verifying your session…'
-                : 'Continue with Google'}
+                ? t('login.verifyingYourSession')
+                : t('landing.continueWithGoogle')}
           </Button>
           {error && (
             <div className="feedback error" role="alert">
-              {error}
+              {error.includes('auth/network-request-failed')
+                ? t('auth.network')
+                : error.startsWith('Firebase:')
+                  ? t('auth.generic')
+                  : display(error)}
             </div>
           )}
           <p className="caption">
-            <ShieldCheck size={16} /> Access is based on an explicitly assigned role. Google sign-in
-            alone does not grant workspace access.
+            <ShieldCheck size={16} /> {t('login.accessIsBasedOnAnExplicitlyAssignedRoleGoogle')}
           </p>
           <div className="login-demo">
-            <strong>Here to explore?</strong>
-            <p>Open the read-only synthetic workspace or run a disposable browser rehearsal.</p>
+            <strong>{t('login.hereToExplore')}</strong>
+            <p>{t('login.openTheReadOnlySyntheticWorkspaceOrRunA')}</p>
             <div>
               <Link className="text-link" href="/demo">
-                Explore demo
+                {t('landing.exploreDemo')}
               </Link>
               <Link className="text-link" href="/lab">
-                Run rehearsal
+                {t('login.runRehearsal')}
               </Link>
             </div>
           </div>
         </div>
-        <p className="caption">
-          Supply-chain decision support only. No patient data or clinical advice.
-        </p>
+        <p className="caption">{t('login.supplyChainDecisionSupportOnlyNoPatientDataOr')}</p>
       </div>
     </main>
   );

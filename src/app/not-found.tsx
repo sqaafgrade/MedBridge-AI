@@ -1,11 +1,17 @@
+'use client';
+import { useLocale } from '@/components/locale-provider';
 import Link from 'next/link';
+import { LanguageSwitcher } from '@/components/language-switcher';
 export default function NotFound() {
+  const { t } = useLocale();
+
   return (
     <main className="error-page">
-      <h1>Page not found</h1>
-      <p>Return to the healthcare supply intelligence platform.</p>
+      <LanguageSwitcher />
+      <h1>{t('app.pageNotFound')}</h1>
+      <p>{t('app.returnToTheHealthcareSupplyIntelligencePlatform')}</p>
       <Link className="btn btn-primary" href="/">
-        Go to MedBridge AI
+        {t('app.goToMedbridgeAi')}
       </Link>
     </main>
   );

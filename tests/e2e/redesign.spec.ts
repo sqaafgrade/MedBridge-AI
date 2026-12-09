@@ -21,7 +21,7 @@ test('desktop rail, workspace search and persisted dark theme remain usable', as
   await page.getByRole('button', { name: 'Search workspace', exact: true }).click();
   await expect(dialog).toBeVisible();
   expect(await dialog.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(
-    'rgb(39, 40, 44)',
+    'rgb(23, 36, 59)',
   );
   await page.keyboard.press('Escape');
   await expect(dialog).not.toBeVisible();

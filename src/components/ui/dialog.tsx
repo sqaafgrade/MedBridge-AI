@@ -1,7 +1,9 @@
 'use client';
+import { useLocale } from '@/components/locale-provider';
 import * as Dialog from '@radix-ui/react-dialog';
 import { X } from 'lucide-react';
 import { ReactNode, useRef } from 'react';
+import { LanguageSwitcher } from '../language-switcher';
 export function Modal({
   open,
   onClose,
@@ -17,6 +19,8 @@ export function Modal({
   children: ReactNode;
   wide?: boolean;
 }) {
+  const { t } = useLocale();
+
   const returnFocus = useRef<HTMLElement | null>(null);
   return (
     <Dialog.Root open={open} onOpenChange={(v) => !v && onClose()}>
@@ -48,12 +52,15 @@ export function Modal({
             <div>
               <Dialog.Title>{title}</Dialog.Title>
               <Dialog.Description>
-                {description || 'Review the evidence and operational constraints.'}
+                {description || t('shared.reviewConstraints')}
               </Dialog.Description>
             </div>
-            <Dialog.Close className="icon-button" aria-label="Close dialog">
-              <X size={20} />
-            </Dialog.Close>
+            <div className="modal-header-actions">
+              <LanguageSwitcher />
+              <Dialog.Close className="icon-button" aria-label={t('dialog.closeDialog')}>
+                <X size={20} />
+              </Dialog.Close>
+            </div>
           </div>
           {children}
         </Dialog.Content>
