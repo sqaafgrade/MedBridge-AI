@@ -2,7 +2,7 @@ services:
   - type: web
     name: medbridge-ai
     runtime: node
-    region: oregon
+    region: singapore
     plan: free
     buildCommand: npm ci --include=dev && npm run build
     startCommand: node --max-old-space-size=384 scripts/start.mjs
@@ -40,6 +40,12 @@ services:
         sync: false
       - key: FIREBASE_PRIVATE_KEY
         sync: false
+      - key: NEXT_PUBLIC_SUPABASE_URL
+        sync: false
+      - key: NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
+        sync: false
+      - key: CRON_SECRET
+        generateValue: true
       - key: GEMINI_API_KEY
         sync: false
       - key: GEMINI_MODEL

@@ -30,6 +30,8 @@ import {
   MoreHorizontal,
   PackageCheck,
   Plus,
+  Printer,
+  Radio,
   RefreshCw,
   Search,
   Settings,
@@ -47,7 +49,17 @@ import {
   SlidersHorizontal,
 } from 'lucide-react';
 import { motion, MotionConfig, useReducedMotion } from 'motion/react';
-import { Actor, Batch, Network, DEFAULTS, sum } from '@/lib/domain';
+import { Actor, Batch, Facility, Network, Proposal, DEFAULTS, sum } from '@/lib/domain';
+import { subscribeTenantUpdates } from '@/lib/realtime';
+import { WorkspaceTeamPanel, type OrgMembership } from './workspace-team-panel';
+import {
+  ConsumptionModal,
+  FacilityModal,
+  MedicineModal,
+  RouteModal,
+  SupplierOfferModal,
+  TransferManifestModal,
+} from './workspace-ops-modals';
 import type { WorkspacePayload } from '@/lib/compute/payload';
 import { computeInBrowser } from '@/lib/compute/browser';
 import { localizedDecisionBrief } from '@/lib/i18n/decision';
@@ -70,11 +82,13 @@ export function Workspace({
   mode,
   initialSection = 'overview',
   actor: account,
+  organizations = [],
 }: {
   initial: WorkspacePayload;
   mode: 'demo' | 'lab' | 'operational';
   initialSection?: string;
   actor?: Actor;
+  organizations?: OrgMembership[];
 }) {
   const { t, display, language, locale, number, money, date } = useLocale();
 
@@ -181,7 +195,15 @@ export function Workspace({
     [explanation, setExplanation] = useState<Record<string, unknown> | null>(null),
     [aiPair, setAiPair] = useState('fac-a:med-x'),
     [resetOpen, setResetOpen] = useState(false),
-    [mapOpen, setMapOpen] = useState(false);
+    [mapOpen, setMapOpen] = useState(false),
+    [realtimeStatus, setRealtimeStatus] = useState<'connecting' | 'connected' | 'offline'>('offline'),
+    [facilityModalOpen, setFacilityModalOpen] = useState(false),
+    [facilityEdit, setFacilityEdit] = useState<Facility | null>(null),
+    [medicineModalOpen, setMedicineModalOpen] = useState(false),
+    [routeModalOpen, setRouteModalOpen] = useState(false),
+    [offerModalOpen, setOfferModalOpen] = useState(false),
+    [consumptionModalOpen, setConsumptionModalOpen] = useState(false),
+    [manifestProposal, setManifestProposal] = useState<Proposal | null>(null);
   const router = useRouter(),
     n = data.network,
     baseline = data.analytics.baseline,
@@ -299,24 +321,38 @@ export function Workspace({
     if (!response.ok) throw Error(result.message || 'Request failed.');
     return result;
   }
-  async function reload() {
+  async function reload(silent = false) {
+    const quiet = silent === true;
     if (mode === 'lab') {
-      notify(t('workspace.browserRehearsalIsIsolatedResetItInSettingsTo'));
+      if (!quiet) notify(t('workspace.browserRehearsalIsIsolatedResetItInSettingsTo'));
       return;
     }
-    setBusy(true);
+    if (!quiet) setBusy(true);
     try {
       const response = await fetch('/api/' + (mode === 'demo' ? 'demo' : 'workspace'));
       const result = await response.json();
       if (!response.ok) throw Error(result.message);
       setData(result);
-      notify(t('workspace.intelligenceRefreshedFromSourceRecords'));
+      if (!quiet) notify(t('workspace.intelligenceRefreshedFromSourceRecords'));
     } catch (e) {
-      notify(e instanceof Error ? e.message : t('workspace.refreshFailed'), true);
+      if (!quiet) notify(e instanceof Error ? e.message : t('workspace.refreshFailed'), true);
     } finally {
-      setBusy(false);
+      if (!quiet) setBusy(false);
     }
   }
+  const onRealtimeBroadcast = useEffectEvent((revision?: number) => {
+    if (!revision || revision > n.revision) {
+      void reload(true);
+    }
+  });
+  useEffect(() => {
+    if (mode !== 'operational') return;
+    return subscribeTenantUpdates(
+      n.tenantId,
+      (payload) => onRealtimeBroadcast(payload.revision),
+      setRealtimeStatus,
+    );
+  }, [mode, n.tenantId]);
   async function mutate(command: TransferCommand) {
     setBusy(true);
     try {
@@ -829,14 +865,18 @@ export function Workspace({
                   ? t('workspace.browserRehearsal')
                   : mode === 'demo'
                     ? t('workspace.simulatedWorkspace')
-                    : t('workspace.simulatedOperations')}
+                    : n.simulated
+                      ? t('workspace.simulatedOperations')
+                      : n.name}
               </strong>
               <span className="simulation-description">
                 {mode === 'demo'
                   ? t('workspace.syntheticDataReadOnlyNoRealWorldActions')
                   : mode === 'lab'
                     ? t('workspace.disposableSyntheticStateSimulatedActorsNoOperationalAccess')
-                    : t('workspace.allSupplyChainActionsAreSimulated')}
+                    : n.simulated
+                      ? t('workspace.allSupplyChainActionsAreSimulated')
+                      : t('ops.liveOperationalBanner')}
               </span>
             </span>
             {mode === 'demo' ? (
@@ -848,7 +888,12 @@ export function Workspace({
                 {t('landing.readOnlyDemo')} <ChevronRight size={14} />
               </Link>
             ) : (
-              <span>{t('workspace.humanApprovalRequired')}</span>
+              <span className="realtime-pill">
+                <Radio size={14} />
+                {realtimeStatus === 'connected'
+                  ? t('ops.realtimeConnected')
+                  : t('workspace.humanApprovalRequired')}
+              </span>
             )}
           </div>
           <main id="workspace-main" className="workspace-main" tabIndex={-1}>
@@ -894,7 +939,7 @@ export function Workspace({
                 <Button
                   variant="secondary"
                   disabled={busy}
-                  onClick={reload}
+                  onClick={() => void reload()}
                   aria-label={t('workspace.refreshIntelligence')}
                 >
                   <RefreshCw size={16} className={busy ? 'spin' : ''} />
@@ -1178,6 +1223,25 @@ export function Workspace({
                         </Button>
                         {canWrite && (
                           <>
+                            {mode === 'operational' && (
+                              <Button
+                                variant="secondary"
+                                disabled={!n.facilities.length || !n.medicines.length}
+                                onClick={() => setConsumptionModalOpen(true)}
+                              >
+                                <Activity size={16} />
+                                {t('ops.logConsumption')}
+                              </Button>
+                            )}
+                            {mode === 'operational' && actor.role === 'coordinator' && (
+                              <Button
+                                variant="secondary"
+                                onClick={() => setMedicineModalOpen(true)}
+                              >
+                                <Plus size={16} />
+                                {t('ops.addMedicine')}
+                              </Button>
+                            )}
                             <Button
                               variant="secondary"
                               onClick={() => {
@@ -1189,12 +1253,14 @@ export function Workspace({
                               {t('workspace.importCsv')}
                             </Button>
                             <Button
+                              disabled={!n.facilities.length || !n.medicines.length}
                               onClick={() =>
                                 setBatchEdit({
                                   id: 'batch-' + crypto.randomUUID(),
                                   tenantId: n.tenantId,
-                                  facilityId: facility === 'all' ? n.facilities[0].id : facility,
-                                  medicineId: n.medicines[0].id,
+                                  facilityId:
+                                    facility === 'all' ? n.facilities[0]?.id || '' : facility,
+                                  medicineId: n.medicines[0]?.id || '',
                                   lot: '',
                                   expiryDate: '2027-12-05',
                                   onHand: 0,
@@ -1505,6 +1571,16 @@ export function Workspace({
                   <Panel
                     title={t('workspace.residualDemandAndSupplierRecommendations')}
                     subtitle={t('workspace.noRealPurchaseOrdersArePlacedLateSupplyCannot')}
+                    action={
+                      mode === 'operational' &&
+                      actor.role === 'coordinator' &&
+                      n.medicines.length > 0 ? (
+                        <Button variant="secondary" onClick={() => setOfferModalOpen(true)}>
+                          <Plus size={16} />
+                          {t('ops.addSupplierOffer')}
+                        </Button>
+                      ) : undefined
+                    }
                   >
                     {table(
                       [
@@ -1678,14 +1754,41 @@ export function Workspace({
                           </>
                         ) : null;
                       })()}
-                      <Button disabled={busy} onClick={explainRisk}>
-                        {busy ? (
-                          <LoaderCircle className="spin" size={17} />
-                        ) : (
-                          <Sparkles size={17} />
-                        )}
-                        {t('workspace.explainThisDecision')}
-                      </Button>
+                      <div className="proposal-actions">
+                        <Button disabled={busy} onClick={explainRisk}>
+                          {busy ? (
+                            <LoaderCircle className="spin" size={17} />
+                          ) : (
+                            <Sparkles size={17} />
+                          )}
+                          {t('workspace.explainThisDecision')}
+                        </Button>
+                        {(() => {
+                          const selectedPairRisk = baseline.risks.find((x) => x.id === aiPair) || risks[0];
+                          const quickCandidate = selectedPairRisk
+                            ? data.redistribution.selected.find(
+                                (c) =>
+                                  c.receiver === selectedPairRisk.facilityId &&
+                                  c.medicineId === selectedPairRisk.medicineId,
+                              )
+                            : undefined;
+                          if (
+                            !quickCandidate ||
+                            !canWrite ||
+                            (mode === 'operational' && actor.role !== 'coordinator')
+                          )
+                            return null;
+                          return (
+                            <Button
+                              variant="secondary"
+                              onClick={() => setCandidate(quickCandidate)}
+                            >
+                              <Truck size={16} />
+                              {t('ops.draftProposalFromAi')}
+                            </Button>
+                          );
+                        })()}
+                      </div>
                       <p className="caption">
                         {mode === 'lab'
                           ? t(
@@ -1767,10 +1870,34 @@ export function Workspace({
                       'workspace.locationsAreFictionalAndTransportationEstimatesAreSimulated',
                     )}
                     action={
-                      <Button variant="secondary" onClick={() => setMapOpen(!mapOpen)}>
-                        <MapPin size={16} />
-                        {mapOpen ? t('shared.diagram') : t('shared.map')}
-                      </Button>
+                      <div className="panel-action-group">
+                        {mode === 'operational' && actor.role === 'coordinator' && (
+                          <>
+                            <Button
+                              variant="secondary"
+                              onClick={() => {
+                                setFacilityEdit(null);
+                                setFacilityModalOpen(true);
+                              }}
+                            >
+                              <Plus size={16} />
+                              {t('ops.addFacility')}
+                            </Button>
+                            <Button
+                              variant="secondary"
+                              disabled={n.facilities.length < 2}
+                              onClick={() => setRouteModalOpen(true)}
+                            >
+                              <Plus size={16} />
+                              {t('ops.addRoute')}
+                            </Button>
+                          </>
+                        )}
+                        <Button variant="secondary" onClick={() => setMapOpen(!mapOpen)}>
+                          <MapPin size={16} />
+                          {mapOpen ? t('shared.diagram') : t('shared.map')}
+                        </Button>
+                      </div>
                     }
                   >
                     {mapOpen ? (
@@ -1811,15 +1938,28 @@ export function Workspace({
                               ).length,
                             )}
                           />
-                          <button
-                            className="text-link"
-                            onClick={() => {
-                              setFacility(f.id);
-                              nav('inventory');
-                            }}
-                          >
-                            {t('workspace.inspectFacilityInventory')} <ChevronRight size={14} />
-                          </button>
+                          <div className="facility-card-actions">
+                            <button
+                              className="text-link"
+                              onClick={() => {
+                                setFacility(f.id);
+                                nav('inventory');
+                              }}
+                            >
+                              {t('workspace.inspectFacilityInventory')} <ChevronRight size={14} />
+                            </button>
+                            {mode === 'operational' && actor.role === 'coordinator' && (
+                              <button
+                                className="text-link"
+                                onClick={() => {
+                                  setFacilityEdit(f);
+                                  setFacilityModalOpen(true);
+                                }}
+                              >
+                                {t('ops.edit')}
+                              </button>
+                            )}
+                          </div>
                         </div>
                       ))}
                   </div>
@@ -2093,6 +2233,13 @@ export function Workspace({
                                   {t('workspace.inspectAudit')}
                                 </Button>
                               )}
+                              <Button
+                                variant="secondary"
+                                onClick={() => setManifestProposal(p)}
+                              >
+                                <Printer size={15} />
+                                {t('manifest.open')}
+                              </Button>
                             </div>
                           </div>
                           <details>
@@ -2793,6 +2940,15 @@ export function Workspace({
                         </>
                       )}
                     </Panel>
+                    {mode === 'operational' && (
+                      <WorkspaceTeamPanel
+                        actor={actor}
+                        facilities={n.facilities}
+                        organizations={organizations}
+                        onMutated={() => reload(true)}
+                        notify={notify}
+                      />
+                    )}
                   </div>
                 </div>
               )}
@@ -3413,6 +3569,106 @@ export function Workspace({
             </Button>
           </div>
         </Modal>
+        <FacilityModal
+          key={facilityEdit?.id || (facilityModalOpen ? 'new-fac' : 'closed-fac')}
+          open={facilityModalOpen}
+          initial={facilityEdit}
+          busy={busy}
+          onClose={() => {
+            setFacilityModalOpen(false);
+            setFacilityEdit(null);
+          }}
+          onSave={async (payload) => {
+            setBusy(true);
+            try {
+              await request('facilities/save', payload);
+              await reload(true);
+              notify(t('ops.facilitySaved'));
+            } catch (e) {
+              notify(e instanceof Error ? e.message : t('workspace.actionFailed'), true);
+            } finally {
+              setBusy(false);
+            }
+          }}
+        />
+        <MedicineModal
+          open={medicineModalOpen}
+          busy={busy}
+          onClose={() => setMedicineModalOpen(false)}
+          onSave={async (payload) => {
+            setBusy(true);
+            try {
+              await request('medicines/save', payload);
+              await reload(true);
+              notify(t('ops.medicineSaved'));
+            } catch (e) {
+              notify(e instanceof Error ? e.message : t('workspace.actionFailed'), true);
+            } finally {
+              setBusy(false);
+            }
+          }}
+        />
+        <RouteModal
+          open={routeModalOpen}
+          facilities={n.facilities}
+          busy={busy}
+          onClose={() => setRouteModalOpen(false)}
+          onSave={async (payload) => {
+            setBusy(true);
+            try {
+              await request('routes/save', payload);
+              await reload(true);
+              notify(t('ops.routeSaved'));
+            } catch (e) {
+              notify(e instanceof Error ? e.message : t('workspace.actionFailed'), true);
+            } finally {
+              setBusy(false);
+            }
+          }}
+        />
+        <SupplierOfferModal
+          open={offerModalOpen}
+          medicines={n.medicines}
+          busy={busy}
+          onClose={() => setOfferModalOpen(false)}
+          onSave={async (payload) => {
+            setBusy(true);
+            try {
+              await request('suppliers/offer', payload);
+              await reload(true);
+              notify(t('ops.offerSaved'));
+            } catch (e) {
+              notify(e instanceof Error ? e.message : t('workspace.actionFailed'), true);
+            } finally {
+              setBusy(false);
+            }
+          }}
+        />
+        <ConsumptionModal
+          open={consumptionModalOpen}
+          facilities={n.facilities}
+          medicines={n.medicines}
+          defaultDate={n.asOf}
+          busy={busy}
+          onClose={() => setConsumptionModalOpen(false)}
+          onSave={async (payload) => {
+            setBusy(true);
+            try {
+              await request('consumption/log', payload);
+              await reload(true);
+              notify(t('ops.consumptionSaved'));
+            } catch (e) {
+              notify(e instanceof Error ? e.message : t('workspace.actionFailed'), true);
+            } finally {
+              setBusy(false);
+            }
+          }}
+        />
+        <TransferManifestModal
+          proposal={manifestProposal}
+          network={n}
+          onClose={() => setManifestProposal(null)}
+        />
       </div>
     </MotionConfig>
   );

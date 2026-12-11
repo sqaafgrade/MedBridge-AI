@@ -2,13 +2,32 @@ import { Pool } from 'pg';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import * as schema from '@/db/schema';
 const globalDb = globalThis as unknown as { medbridgePool?: Pool; medbridgePoolUrl?: string };
+export function poolConfig(connectionString: string) {
+  let cleanUrl = connectionString;
+  let ssl: { rejectUnauthorized: boolean } | undefined;
+  try {
+    const parsed = new URL(connectionString);
+    const local = ['localhost', '127.0.0.1', '::1'].includes(parsed.hostname);
+    const mode = parsed.searchParams.get('sslmode');
+    if (mode && ['prefer', 'require', 'verify-ca'].includes(mode)) {
+      parsed.searchParams.delete('sslmode');
+      cleanUrl = parsed.toString();
+      ssl = { rejectUnauthorized: false };
+    } else if (!local && mode !== 'disable' && mode !== 'verify-full') {
+      ssl = { rejectUnauthorized: false };
+    }
+  } catch {
+    if (!connectionString.includes('localhost')) ssl = { rejectUnauthorized: false };
+  }
+  return { connectionString: cleanUrl, ...(ssl ? { ssl } : {}) };
+}
 export function getPool() {
   if (!process.env.DATABASE_URL) throw new Error('DATABASE_NOT_CONFIGURED');
   if (globalDb.medbridgePool && globalDb.medbridgePoolUrl === process.env.DATABASE_URL)
     return globalDb.medbridgePool;
   if (globalDb.medbridgePool) void globalDb.medbridgePool.end().catch(() => {});
   const pool = new Pool({
-    connectionString: process.env.DATABASE_URL,
+    ...poolConfig(process.env.DATABASE_URL),
     max: 4,
     connectionTimeoutMillis: 15000,
     idleTimeoutMillis: 20000,

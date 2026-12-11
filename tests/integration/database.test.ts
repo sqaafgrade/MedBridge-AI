@@ -7,17 +7,18 @@ import { and, eq, sql } from 'drizzle-orm';
 import { randomUUID } from 'node:crypto';
 import * as schema from '@/db/schema';
 import { insertSeed, loadNetwork, mutateTransfer, releaseExpired } from '@/lib/db/repository';
+import { poolConfig } from '@/lib/db/client';
 import { redistribute } from '@/lib/compute/redistribution';
 import { fixture, coordinator, manager } from '../fixtures';
 import { Network, sum } from '@/lib/domain';
 import { TransferCommand } from '@/lib/services/transfers';
 nextEnv.loadEnvConfig(process.cwd());
 const url = process.env.TEST_DATABASE_URL;
-describe.skipIf(!url)('isolated Neon PostgreSQL transactions', () => {
+describe.skipIf(!url)('isolated Supabase PostgreSQL transactions', () => {
   let pool: Pool, db: ReturnType<typeof drizzle<typeof schema>>, n: Network;
   beforeAll(async () => {
     pool = new Pool({
-      connectionString: url,
+      ...poolConfig(url!),
       max: 2,
       idleTimeoutMillis: 60000,
       connectionTimeoutMillis: 30000,

@@ -9,6 +9,19 @@
       "tag": "0000_steep_carmella_unuscione",
       "breakpoints": true
     },
-    { "idx": 1, "version": "7", "when": 1796490000000, "tag": "0001_append_only_audit", "breakpoints": true }
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796490000000,
+      "tag": "0001_append_only_audit",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796985000000,
+      "tag": "0002_supabase_onboarding_rls",
+      "breakpoints": true
+    }
   ]
 }

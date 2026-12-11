@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { facilities, facilityAccess, memberships, tenants, users } from '@/db/schema';
+import { facilityAccess, memberships, users } from '@/db/schema';
 
 const mock = vi.hoisted(() => ({
   getDb: vi.fn(),
@@ -24,23 +24,38 @@ describe('resolveActor workspace access', () => {
     vi.clearAllMocks();
   });
 
-  it('grants signed-in users without explicit membership read-only access to the demo network with their own profile', async () => {
+  it('rejects signed-in users without explicit membership as UNASSIGNED for onboarding', async () => {
     const tables = new Map<unknown, unknown[]>([
       [users, [{ uid: 'u-1', email: 'vinay@example.com', displayName: 'Vinay Bhadane' }]],
       [memberships, []],
-      [tenants, [{ id: 'medbridge-public-demo', publicDemo: true }]],
-      [facilities, [{ id: 'fac-a' }, { id: 'fac-b' }]],
     ]);
     mock.getDb.mockReturnValue(makeDb(tables));
 
-    const actor = await resolveActor('u-1');
+    await expect(resolveActor('u-1')).rejects.toMatchObject({ code: 'UNASSIGNED', status: 403 });
+  });
+
+  it('selects preferred organization when user holds multiple memberships', async () => {
+    const tables = new Map<unknown, unknown[]>([
+      [users, [{ uid: 'u-2', email: 'mgr@example.com', displayName: 'Facility Manager' }]],
+      [
+        memberships,
+        [
+          { tenantId: 'org-alpha', userId: 'u-2', role: 'viewer' },
+          { tenantId: 'org-beta', userId: 'u-2', role: 'coordinator' },
+        ],
+      ],
+      [facilityAccess, []],
+    ]);
+    mock.getDb.mockReturnValue(makeDb(tables));
+
+    const actor = await resolveActor('u-2', 'org-beta');
     expect(actor).toEqual({
-      uid: 'u-1',
-      tenantId: 'medbridge-public-demo',
-      role: 'viewer',
-      facilityIds: ['fac-a', 'fac-b'],
-      displayName: 'Vinay Bhadane',
-      email: 'vinay@example.com',
+      uid: 'u-2',
+      tenantId: 'org-beta',
+      role: 'coordinator',
+      facilityIds: [],
+      displayName: 'Facility Manager',
+      email: 'mgr@example.com',
     });
   });
 
@@ -63,7 +78,7 @@ describe('resolveActor workspace access', () => {
     });
   });
 
-  it('rejects unknown users or missing demo tenant with UNASSIGNED', async () => {
+  it('rejects unknown users with UNASSIGNED', async () => {
     const tables = new Map<unknown, unknown[]>([
       [users, []],
       [memberships, []],

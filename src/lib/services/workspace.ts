@@ -29,7 +29,7 @@ async function refreshDemo(): Promise<WorkspacePayload> {
           timer = setTimeout(() => resolve(null), 4000);
         }),
       ]);
-      if (network) return workspacePayload(network, 'Neon PostgreSQL · synthetic read-only tenant');
+      if (network) return workspacePayload(network, 'Supabase PostgreSQL · synthetic read-only tenant');
     } catch {
       /* Only the public synthetic fixture can fall back. Protected reads never do. */
     } finally {
@@ -75,13 +75,13 @@ export async function loadActorWorkspace(actor: Actor): Promise<WorkspacePayload
   if (actor.tenantId === demoId) {
     const demo = await publicDemo();
     const network = scopeNetwork(demo.network, actor);
-    const source = demo.source.includes('Neon PostgreSQL')
-      ? 'Neon PostgreSQL · signed-in demo workspace'
+    const source = demo.source.includes('Supabase PostgreSQL')
+      ? 'Supabase PostgreSQL · signed-in demo workspace'
       : demo.source;
     return network.facilities.length === demo.network.facilities.length
       ? { ...demo, source }
       : workspacePayload(network, source);
   }
   const network = await loadActorNetwork(actor);
-  return cachedWorkspace(network, 'Neon PostgreSQL · authorized workspace');
+  return cachedWorkspace(network, 'Supabase PostgreSQL · authorized workspace');
 }

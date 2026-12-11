@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 import { LanguageSwitcher } from './language-switcher';
 import { useLocale } from '@/components/locale-provider';
 import { useState } from 'react';
@@ -410,6 +410,67 @@ export function Landing({ data }: { data: WorkspacePayload }) {
                 </MotionLink>
               ))}
             </div>
+            <section className="clinical-gallery section-wrap">
+              <motion.div className="section-heading horizontal" {...reveal(0)}>
+                <div>
+                  <span className="eyebrow">{t('landing.realClinicalEnvironments')}</span>
+                  <h2>{t('landing.builtForTeamsOnTheFloor')}</h2>
+                </div>
+                <p>{t('landing.visualGalleryDesc')}</p>
+              </motion.div>
+              <div className="clinical-gallery-grid">
+                {[
+                  {
+                    src: '/images/landing-coldchain.jpg',
+                    alt: t('landing.galleryColdAlt'),
+                    tag: t('landing.galleryTagStorage'),
+                    title: t('landing.galleryColdTitle'),
+                    text: t('landing.galleryColdText'),
+                  },
+                  {
+                    src: '/images/landing-logistics.jpg',
+                    alt: t('landing.galleryLogisticsAlt'),
+                    tag: t('landing.galleryTagTransit'),
+                    title: t('landing.galleryLogisticsTitle'),
+                    text: t('landing.galleryLogisticsText'),
+                  },
+                  {
+                    src: '/images/landing-clinical-team.jpg',
+                    alt: t('landing.galleryTeamAlt'),
+                    tag: t('landing.galleryTagGovernance'),
+                    title: t('landing.galleryTeamTitle'),
+                    text: t('landing.galleryTeamText'),
+                  },
+                ].map((card, idx) => (
+                  <motion.article
+                    key={card.src}
+                    className="gallery-card"
+                    initial={{ opacity: 0, y: 24, scale: 0.985 }}
+                    whileInView={{ opacity: 1, y: 0, scale: 1 }}
+                    viewport={VIEWPORT}
+                    transition={{ duration: 0.55, delay: idx * 0.09, ease: EASE }}
+                  >
+                    <div className="gallery-media">
+                      <Image
+                        src={card.src}
+                        alt={card.alt}
+                        width={1280}
+                        height={720}
+                        sizes="(max-width: 800px) 100vw, 33vw"
+                      />
+                    </div>
+                    <div className="gallery-body">
+                      <span className="gallery-tag">
+                        <span aria-hidden="true" />
+                        {card.tag}
+                      </span>
+                      <h3>{card.title}</h3>
+                      <p>{card.text}</p>
+                    </div>
+                  </motion.article>
+                ))}
+              </div>
+            </section>
           </section>
           <section className="workflow-section" id="workflow">
             <div className="section-wrap workflow-layout">
@@ -591,8 +652,8 @@ export function Landing({ data }: { data: WorkspacePayload }) {
               </motion.div>
             </div>
             <motion.div className="tech-line" {...reveal(0.28, 12)}>
-              {t('landing.nextJs')} <span>Â·</span> {t('landing.postgresql')} <span>Â·</span>{' '}
-              {t('landing.firebase')} <span>Â·</span> {t('landing.gemini')} <span>Â·</span>{' '}
+              {t('landing.nextJs')} <span>·</span> {t('landing.postgresql')} <span>·</span>{' '}
+              {t('landing.firebase')} <span>·</span> {t('landing.gemini')} <span>·</span>{' '}
               {t('landing.drizzle')}
             </motion.div>
           </section>

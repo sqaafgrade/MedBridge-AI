@@ -5,7 +5,7 @@ const csp = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https://*.googleusercontent.com https://*.tile.openstreetmap.org",
   "font-src 'self'",
-  "connect-src 'self' https://*.googleapis.com https://*.firebaseapp.com https://*.firebaseio.com",
+  "connect-src 'self' https://*.googleapis.com https://*.firebaseapp.com https://*.firebaseio.com https://*.supabase.co wss://*.supabase.co",
   'frame-src https://*.firebaseapp.com https://accounts.google.com',
   "frame-ancestors 'none'",
   "base-uri 'self'",

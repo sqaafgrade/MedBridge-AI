@@ -11,13 +11,32 @@ import {
   paginate,
   rateLimit,
 } from '@/lib/http';
-import { requireActor } from '@/lib/auth/session';
+import { listUserMemberships, requireActor } from '@/lib/auth/session';
 import { scopeNetwork, authorize } from '@/lib/auth/policy';
 import { getDb, getPool } from '@/lib/db/client';
 import { hash, loadNetwork, mutateTransfer, persistChanges } from '@/lib/db/repository';
 import { loadActorNetwork, loadActorWorkspace, publicDemo } from '@/lib/services/workspace';
 import { cachedWorkspace } from '@/lib/services/cached-workspace';
 import { AppError, conflict, forbidden } from '@/lib/services/errors';
+import { broadcastWorkspaceUpdate } from '@/lib/realtime';
+import {
+  consumptionSchema,
+  createInviteSchema,
+  createTeamInvite,
+  facilitySchema,
+  listTeamAndInvites,
+  logDailyConsumption,
+  medicineSchema,
+  memberAccessSchema,
+  revokeTeamInvite,
+  routeSchema,
+  supplierOfferSchema,
+  updateMemberAccess,
+  upsertFacility,
+  upsertMedicine,
+  upsertRoute,
+  upsertSupplierOffer,
+} from '@/lib/services/operations';
 import {
   batchSchema,
   previewCsv,
@@ -81,7 +100,14 @@ export const GET = api(async (req) => {
   }
   const actor = await requireActor();
   await rateLimit('read:' + actor.uid, 120);
-  if (path === 'workspace') return { ...(await loadActorWorkspace(actor)), actor };
+  if (path === 'workspace') {
+    const [workspace, organizations] = await Promise.all([
+      loadActorWorkspace(actor),
+      listUserMemberships(actor.uid),
+    ]);
+    return { ...workspace, actor, organizations };
+  }
+  if (path === 'team') return listTeamAndInvites(actor);
   const n = await loadActorNetwork(actor);
   if (path === 'overview') return cachedWorkspace(n, 'PostgreSQL').analytics;
   const q = listQuery.parse(Object.fromEntries(req.nextUrl.searchParams));
@@ -197,7 +223,7 @@ export const POST = api(async (req) => {
   if (path === 'proposals') {
     const b = await jsonBody(req, createProposal),
       key = idempotencyKey(req);
-    return mutateTransfer(
+    const result = await mutateTransfer(
       actor,
       {
         type: 'create',
@@ -207,6 +233,8 @@ export const POST = api(async (req) => {
       },
       key,
     );
+    await broadcastWorkspaceUpdate(actor.tenantId, (result as { revision: number }).revision, 'proposal_created');
+    return result;
   }
   const action = path.match(/^proposals\/([\w-]+)\/(approve|reject|cancel|dispatch|receive)$/);
   if (action) {
@@ -219,11 +247,55 @@ export const POST = api(async (req) => {
         })
         .strict(),
     );
-    return mutateTransfer(
+    const result = await mutateTransfer(
       actor,
       { type: action[2] as 'approve', id: action[1], ...b },
       idempotencyKey(req),
     );
+    await broadcastWorkspaceUpdate(actor.tenantId, (result as { revision: number }).revision, `proposal_${action[2]}`);
+    return result;
+  }
+  if (path === 'team/invite') {
+    const result = await createTeamInvite(actor, await jsonBody(req, createInviteSchema));
+    await broadcastWorkspaceUpdate(actor.tenantId, result.revision, 'team_invite');
+    return result;
+  }
+  if (path === 'team/access') {
+    const input = await jsonBody(req, memberAccessSchema);
+    const result = await updateMemberAccess(actor, input.userId, input.role, input.facilityIds);
+    await broadcastWorkspaceUpdate(actor.tenantId, result.revision, 'team_access');
+    return result;
+  }
+  if (path === 'team/invite/revoke') {
+    const input = await jsonBody(req, z.object({ inviteId: z.string().min(1) }).strict());
+    const result = await revokeTeamInvite(actor, input.inviteId);
+    await broadcastWorkspaceUpdate(actor.tenantId, result.revision, 'team_invite_revoked');
+    return result;
+  }
+  if (path === 'facilities/save') {
+    const result = await upsertFacility(actor, await jsonBody(req, facilitySchema));
+    await broadcastWorkspaceUpdate(actor.tenantId, result.revision, 'facility_saved');
+    return result;
+  }
+  if (path === 'medicines/save') {
+    const result = await upsertMedicine(actor, await jsonBody(req, medicineSchema));
+    await broadcastWorkspaceUpdate(actor.tenantId, result.revision, 'medicine_saved');
+    return result;
+  }
+  if (path === 'routes/save') {
+    const result = await upsertRoute(actor, await jsonBody(req, routeSchema));
+    await broadcastWorkspaceUpdate(actor.tenantId, result.revision, 'route_saved');
+    return result;
+  }
+  if (path === 'suppliers/offer') {
+    const result = await upsertSupplierOffer(actor, await jsonBody(req, supplierOfferSchema));
+    await broadcastWorkspaceUpdate(actor.tenantId, result.revision, 'offer_added');
+    return result;
+  }
+  if (path === 'consumption/log') {
+    const result = await logDailyConsumption(actor, await jsonBody(req, consumptionSchema));
+    await broadcastWorkspaceUpdate(actor.tenantId, result.revision, 'consumption_logged');
+    return result;
   }
   const full = await loadNetwork(actor.tenantId);
   void scopeNetwork(full, actor);
@@ -351,6 +423,13 @@ export const POST = api(async (req) => {
         .insert(s.idempotency)
         .values({ tenantId: actor.tenantId, actor: actor.uid, key, requestHash, response });
       return response;
+    }).then(async (res) => {
+      await broadcastWorkspaceUpdate(
+        actor.tenantId,
+        (res as { revision?: number }).revision ?? 1,
+        path,
+      );
+      return res;
     });
   }
   throw new AppError('NOT_FOUND', 'Endpoint not found.', 404);

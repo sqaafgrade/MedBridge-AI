@@ -1,26 +1,33 @@
-'use client';
-import { useLocale } from '@/components/locale-provider';
-import Link from 'next/link';
-import { Brand } from '@/components/brand';
-import { LanguageSwitcher } from '@/components/language-switcher';
-export default function Access() {
-  const { t } = useLocale();
+import { redirect } from 'next/navigation';
+import { Onboarding } from '@/components/onboarding';
+import { listUserMemberships, requireSessionUser } from '@/lib/auth/session';
 
+export const dynamic = 'force-dynamic';
+
+export default async function Access({
+  searchParams,
+}: {
+  searchParams: Promise<{ create?: string }>;
+}) {
+  let user;
+  try {
+    user = await requireSessionUser();
+  } catch {
+    redirect('/login');
+  }
+  const [memberships, params] = await Promise.all([
+    listUserMemberships(user.uid),
+    searchParams,
+  ]);
+  const allowCreateExisting = params.create === '1';
+  if (memberships.length > 0 && !allowCreateExisting) {
+    redirect('/workspace');
+  }
   return (
-    <main className="access-page">
-      <Brand />
-      <LanguageSwitcher />
-      <h1>{t('access.yourAccountNeedsWorkspaceAccess')}</h1>
-      <p>{t('access.anAdministratorMustExplicitlyProvisionYourGoogleFirebaseUid')}</p>
-      <p>{t('access.askYourOrganizationSCoordinatorToFollowTheAccess')}</p>
-      <div className="hero-actions">
-        <Link className="btn btn-primary" href="/demo">
-          {t('access.exploreReadOnlyDemo')}
-        </Link>
-        <Link className="btn btn-secondary" href="/login">
-          {t('access.useAnotherAccount')}
-        </Link>
-      </div>
-    </main>
+    <Onboarding
+      user={user}
+      memberships={memberships}
+      allowCreateExisting={allowCreateExisting}
+    />
   );
 }

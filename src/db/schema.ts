@@ -411,3 +411,26 @@ export const rateLimits = pgTable('rate_limit', {
   windowStart: timestamp('window_start', { withTimezone: true }).notNull(),
   hits: integer().notNull(),
 });
+export const organizationInvites = pgTable(
+  'organization_invite',
+  {
+    id: text().primaryKey(),
+    tenantId: tenantId(),
+    code: text().notNull(),
+    email: text(),
+    role: text().$type<'coordinator' | 'manager' | 'viewer'>().notNull(),
+    facilityIds: jsonb('facility_ids').$type<string[]>().notNull().default([]),
+    createdBy: text('created_by')
+      .notNull()
+      .references(() => users.uid),
+    expiresAt: text('expires_at').notNull(),
+    usedBy: text('used_by').references(() => users.uid),
+    usedAt: text('used_at'),
+    createdAt: text('created_at').notNull(),
+  },
+  (t) => [
+    uniqueIndex('org_invite_code_idx').on(t.code),
+    index('org_invite_tenant_idx').on(t.tenantId),
+    check('invite_role', sql`${t.role} in ('coordinator','manager','viewer')`),
+  ],
+);
